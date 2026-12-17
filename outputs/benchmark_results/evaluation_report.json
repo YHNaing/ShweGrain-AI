@@ -1,0 +1,360 @@
+{
+  "validation": {
+    "ensemble_arch": "Tri-Paradigm Dual-GPU Ensemble (ConvNeXt-Small + Swin-Small ViT + GBDT + YOLOv11s-Seg)",
+    "best_val_acc": 92.04,
+    "best_val_macro_f1": 92.06,
+    "best_val_broken_f1": 96.45,
+    "cross_camera_val": {
+      "iPhone 15 Plus": {
+        "grains": 2783,
+        "val_acc": 92.06
+      },
+      "iPhone 14": {
+        "grains": 634,
+        "val_acc": 91.96
+      }
+    },
+    "solo_models": {
+      "convnext_small": {
+        "val_acc": 91.69,
+        "val_macro_f1": 91.71
+      },
+      "swin_small": {
+        "val_acc": 91.37,
+        "val_macro_f1": 91.43
+      }
+    },
+    "per_variety_f1": {
+      "Shwebo Pawsan": 99.39,
+      "Jasmine Fragrant": 83.95,
+      "Magyamtaw": 89.05,
+      "Manaw Thukha": 91.73,
+      "Yat-90": 96.25,
+      "Glutinous Rice": 98.62,
+      "Wungyi Rice": 85.47
+    },
+    "classification_report": {
+      "shwebo_pawsan": {
+        "precision": 0.9938524590163934,
+        "recall": 0.9938524590163934,
+        "f1-score": 0.9938524590163934,
+        "support": 488.0
+      },
+      "jasmine_fragrant": {
+        "precision": 0.8928571428571429,
+        "recall": 0.7920792079207921,
+        "f1-score": 0.8394543546694648,
+        "support": 505.0
+      },
+      "magyamtaw": {
+        "precision": 0.9354838709677419,
+        "recall": 0.849609375,
+        "f1-score": 0.8904810644831116,
+        "support": 512.0
+      },
+      "manaw_thukha": {
+        "precision": 0.8927038626609443,
+        "recall": 0.9433106575963719,
+        "f1-score": 0.9173098125689085,
+        "support": 441.0
+      },
+      "yat_90": {
+        "precision": 0.9560229445506692,
+        "recall": 0.9689922480620154,
+        "f1-score": 0.9624639076034649,
+        "support": 516.0
+      },
+      "glutinous_sticky": {
+        "precision": 0.9810126582278481,
+        "recall": 0.9914712153518124,
+        "f1-score": 0.9862142099681867,
+        "support": 469.0
+      },
+      "wungyi": {
+        "precision": 0.8028933092224232,
+        "recall": 0.9135802469135802,
+        "f1-score": 0.8546679499518768,
+        "support": 486.0
+      },
+      "accuracy": 0.9203980099502488,
+      "macro avg": {
+        "precision": 0.9221180353575946,
+        "recall": 0.9218422014087093,
+        "f1-score": 0.9206348226087725,
+        "support": 3417.0
+      },
+      "weighted avg": {
+        "precision": 0.9224910526458651,
+        "recall": 0.9203980099502488,
+        "f1-score": 0.9200816054847529,
+        "support": 3417.0
+      }
+    }
+  },
+  "mixed_benchmarks": [
+    {
+      "inspection_id": "SG2-20261217-233947-722D",
+      "timestamp": "2026-12-17 23:39:47",
+      "ensemble_arch": "Tri-Paradigm Dual-GPU Ensemble (ConvNeXt-Small + Swin-Small ViT + GBDT + YOLOv11s-Seg)",
+      "latency_ms": 1335.5,
+      "grain_count": 100,
+      "yolo_count": 100,
+      "sample_weight_g": 1.73,
+      "px_per_mm": 26.873,
+      "calibration_mode": "ruler_1d_fft",
+      "wb_gains": [
+        0.983,
+        0.996,
+        1.005
+      ],
+      "ruler_side": "left",
+      "primary_variety_slug": "jasmine_fragrant",
+      "primary_variety_mm": "စံပယ်ဆန်မွှေး",
+      "primary_variety_en": "Jasmine Fragrant",
+      "purity_count_pct": 64.0,
+      "purity_weight_pct": 58.7,
+      "adulteration_count_pct": 36.0,
+      "adulteration_weight_pct": 41.3,
+      "adulterant_count": 36,
+      "head_rice_pct": 94.0,
+      "broken_count": 6,
+      "broken_count_pct": 6.0,
+      "broken_weight_pct": 2.52,
+      "chalky_count": 100,
+      "chalky_pct": 100.0,
+      "discolored_count": 0,
+      "discolored_pct": 0.0,
+      "avg_length_mm": 7.24,
+      "avg_width_mm": 2.0,
+      "grade_tier": "ADULTERATED",
+      "grade_en": "REJECTED / ADULTERATED (36.0% Foreign Variety)",
+      "grade_mm": "အရည်အသွေးမမီ — အခြားဆန် 36.0% ရောနှောနေပါသည်",
+      "economics": {
+        "claimed_variety_mm": "စံပယ်ဆန်မွှေး",
+        "claimed_bag_price_mmk": 145000,
+        "fair_bag_value_mmk": 123143,
+        "loss_per_bag_mmk": 21857,
+        "loss_per_100_bags_mmk": 2185700,
+        "loss_pct": 15.07
+      },
+      "diagnostics": [
+        {
+          "severity": "critical",
+          "title_mm": "အရွယ်တူ ဆန်ရှည်ချင်း ရောနှောထားမှု (Same-Length Blending Alert!)",
+          "detail_mm": "အလျားတူ ဆန်အမျိုးအစားချင်း (0.18 mm သာကွာ) ရောနှောထားသဖြင့် သာမန်ဆန်ခါ/စက်ဖြင့် ခွဲထုတ်မရနိုင်ပါ။ အမှန်တကယ်တန်ဖိုး ကျပ် 123,143/အိတ် ဖြင့်သာ ဈေးညှိဝယ်ယူသင့်ပါသည်။"
+        },
+        {
+          "severity": "info",
+          "title_mm": "ပုံမှန် ကြိတ်ခွဲမှုအဆင့် (Standard Milling Yield)",
+          "detail_mm": "ဆန်ကွဲနှုန်း 6.0% သည် ပို့ကုန် 10%–15% Broken စံနှုန်းအတွင်း ရှိပါသည်။ Special 5% အဆင့်ရရန် Length Grader ထပ်မံဖြတ်သန်းနိုင်ပါသည်။"
+        },
+        {
+          "severity": "info",
+          "title_mm": "ဗိုက်ဖြူစေ့ ပါဝင်မှု သတိပြုရန် (High Chalkiness Notice)",
+          "detail_mm": "ဗိုက်ဖြူစေ့ 100.0% တွေ့ရှိရသဖြင့် ကြိတ်ခွဲချိန် အက်ကွဲလွယ်နိုင်ပါသည်။ Polishing ဖိအား လျှော့ချကြိတ်ခွဲသင့်ပါသည်။"
+        }
+      ],
+      "summary_mm": "စုစုပေါင်း ဆန်အစေ့ (100) စေ့ [နမူနာအလေးချိန် ~1.73 g] အား စစ်ဆေးရာ အဓိကဆန်အမျိုးအစားမှာ 【စံပယ်ဆန်မွှေး】 (64 စေ့၊ သန့်စင်မှု 64.0%) ဖြစ်ပါသည်။ သတိပေးချက် — အခြားဆန် ရောနှောမှုအနေဖြင့် ရက် ၉၀ (31 စေ့ / 31.0%), ဝန်ကြီးဆန် (5 စေ့ / 5.0%) တွေ့ရှိရပြီး တစ်အိတ်လျှင် ခန့်မှန်းတန်ဖိုး ကျပ် 21,857 (အိတ် ၁၀၀ လျှင် ကျပ် 2,185,700) နစ်နာနိုင်ပါသည်။ ဆန်သားအပြည့် (Head Rice) 94.0% နှင့် ဆန်ကွဲ (Broken Rice) 6 စေ့ (6.0%) ပါဝင်သဖြင့် 【အရည်အသွေးမမီ — အခြားဆန် 36.0% ရောနှောနေပါသည်】 အဖြစ် သုံးသပ်အကြံပြုအပ်ပါသည်။",
+      "variety_breakdown": [
+        {
+          "variety_slug": "jasmine_fragrant",
+          "variety_mm": "စံပယ်ဆန်မွှေး",
+          "variety_en": "Jasmine Fragrant",
+          "is_primary": true,
+          "count": 64,
+          "count_pct": 64.0,
+          "weight_pct": 58.7,
+          "bag_price_mmk": 145000
+        },
+        {
+          "variety_slug": "yat_90",
+          "variety_mm": "ရက် ၉၀",
+          "variety_en": "Yat-90",
+          "is_primary": false,
+          "count": 31,
+          "count_pct": 31.0,
+          "weight_pct": 36.75,
+          "bag_price_mmk": 88000
+        },
+        {
+          "variety_slug": "wungyi",
+          "variety_mm": "ဝန်ကြီးဆန်",
+          "variety_en": "Wungyi Rice",
+          "is_primary": false,
+          "count": 5,
+          "count_pct": 5.0,
+          "weight_pct": 4.56,
+          "bag_price_mmk": 125000
+        }
+      ],
+      "file": "စံပယ်(၇၀)ရက်၉၀(၃၀).HEIC",
+      "benchmark_note": "Expected: ~70% Jasmine Fragrant + ~30% Yat-90 (Long-Grain Adulteration)"
+    },
+    {
+      "inspection_id": "SG2-20261217-233949-0A4E",
+      "timestamp": "2026-12-17 23:39:49",
+      "ensemble_arch": "Tri-Paradigm Dual-GPU Ensemble (ConvNeXt-Small + Swin-Small ViT + GBDT + YOLOv11s-Seg)",
+      "latency_ms": 1510.3,
+      "grain_count": 110,
+      "yolo_count": 109,
+      "sample_weight_g": 2.45,
+      "px_per_mm": 27.236,
+      "calibration_mode": "ruler_1d_fft",
+      "wb_gains": [
+        0.992,
+        1.005,
+        1.015
+      ],
+      "ruler_side": "bottom",
+      "primary_variety_slug": "shwebo_pawsan",
+      "primary_variety_mm": "ရွှေဘိုပေါ်ဆန်းမွှေး",
+      "primary_variety_en": "Shwebo Pawsan",
+      "purity_count_pct": 72.73,
+      "purity_weight_pct": 78.23,
+      "adulteration_count_pct": 27.27,
+      "adulteration_weight_pct": 21.77,
+      "adulterant_count": 30,
+      "head_rice_pct": 90.0,
+      "broken_count": 11,
+      "broken_count_pct": 10.0,
+      "broken_weight_pct": 2.8,
+      "chalky_count": 108,
+      "chalky_pct": 98.18,
+      "discolored_count": 0,
+      "discolored_pct": 0.0,
+      "avg_length_mm": 6.01,
+      "avg_width_mm": 2.53,
+      "grade_tier": "ADULTERATED",
+      "grade_en": "REJECTED / ADULTERATED (27.3% Foreign Variety)",
+      "grade_mm": "အရည်အသွေးမမီ — အခြားဆန် 27.3% ရောနှောနေပါသည်",
+      "economics": {
+        "claimed_variety_mm": "ရွှေဘိုပေါ်ဆန်းမွှေး",
+        "claimed_bag_price_mmk": 185000,
+        "fair_bag_value_mmk": 163885,
+        "loss_per_bag_mmk": 21115,
+        "loss_per_100_bags_mmk": 2111500,
+        "loss_pct": 11.41
+      },
+      "diagnostics": [
+        {
+          "severity": "high",
+          "title_mm": "အလျားမတူသော ဆန်ရောနှောမှု (Length-Separable Adulteration)",
+          "detail_mm": "အဓိကဆန်နှင့် ရောနှောဆန်ကြား အလျား 1.8 mm ကွာခြားသဖြင့် ဆန်စက်ရှိ Indented Cylinder Grader (ဆန်လုံးရွေးစက်) ဖြင့် ပြန်လည်သန့်စင်ခွဲထုတ်နိုင်ပါသည်။"
+        },
+        {
+          "severity": "info",
+          "title_mm": "ပုံမှန် ကြိတ်ခွဲမှုအဆင့် (Standard Milling Yield)",
+          "detail_mm": "ဆန်ကွဲနှုန်း 10.0% သည် ပို့ကုန် 10%–15% Broken စံနှုန်းအတွင်း ရှိပါသည်။ Special 5% အဆင့်ရရန် Length Grader ထပ်မံဖြတ်သန်းနိုင်ပါသည်။"
+        },
+        {
+          "severity": "info",
+          "title_mm": "ဗိုက်ဖြူစေ့ ပါဝင်မှု သတိပြုရန် (High Chalkiness Notice)",
+          "detail_mm": "ဗိုက်ဖြူစေ့ 98.2% တွေ့ရှိရသဖြင့် ကြိတ်ခွဲချိန် အက်ကွဲလွယ်နိုင်ပါသည်။ Polishing ဖိအား လျှော့ချကြိတ်ခွဲသင့်ပါသည်။"
+        }
+      ],
+      "summary_mm": "စုစုပေါင်း ဆန်အစေ့ (110) စေ့ [နမူနာအလေးချိန် ~2.45 g] အား စစ်ဆေးရာ အဓိကဆန်အမျိုးအစားမှာ 【ရွှေဘိုပေါ်ဆန်းမွှေး】 (80 စေ့၊ သန့်စင်မှု 72.7%) ဖြစ်ပါသည်။ သတိပေးချက် — အခြားဆန် ရောနှောမှုအနေဖြင့် ရက် ၉၀ (30 စေ့ / 27.3%) တွေ့ရှိရပြီး တစ်အိတ်လျှင် ခန့်မှန်းတန်ဖိုး ကျပ် 21,115 (အိတ် ၁၀၀ လျှင် ကျပ် 2,111,500) နစ်နာနိုင်ပါသည်။ ဆန်သားအပြည့် (Head Rice) 90.0% နှင့် ဆန်ကွဲ (Broken Rice) 11 စေ့ (10.0%) ပါဝင်သဖြင့် 【အရည်အသွေးမမီ — အခြားဆန် 27.3% ရောနှောနေပါသည်】 အဖြစ် သုံးသပ်အကြံပြုအပ်ပါသည်။",
+      "variety_breakdown": [
+        {
+          "variety_slug": "shwebo_pawsan",
+          "variety_mm": "ရွှေဘိုပေါ်ဆန်းမွှေး",
+          "variety_en": "Shwebo Pawsan",
+          "is_primary": true,
+          "count": 80,
+          "count_pct": 72.73,
+          "weight_pct": 78.23,
+          "bag_price_mmk": 185000
+        },
+        {
+          "variety_slug": "yat_90",
+          "variety_mm": "ရက် ၉၀",
+          "variety_en": "Yat-90",
+          "is_primary": false,
+          "count": 30,
+          "count_pct": 27.27,
+          "weight_pct": 21.77,
+          "bag_price_mmk": 88000
+        }
+      ],
+      "file": "ရွှေဘို(၈၀)ရက်၉၀(၂၀).HEIC",
+      "benchmark_note": "Expected: ~80 Shwebo Pawsan + ~30 Yat-90"
+    },
+    {
+      "inspection_id": "SG2-20261217-233951-7473",
+      "timestamp": "2026-12-17 23:39:51",
+      "ensemble_arch": "Tri-Paradigm Dual-GPU Ensemble (ConvNeXt-Small + Swin-Small ViT + GBDT + YOLOv11s-Seg)",
+      "latency_ms": 1284.6,
+      "grain_count": 100,
+      "yolo_count": 100,
+      "sample_weight_g": 2.5,
+      "px_per_mm": 27.054,
+      "calibration_mode": "ruler_1d_fft",
+      "wb_gains": [
+        0.993,
+        1.002,
+        1.012
+      ],
+      "ruler_side": "left",
+      "primary_variety_slug": "shwebo_pawsan",
+      "primary_variety_mm": "ရွှေဘိုပေါ်ဆန်းမွှေး",
+      "primary_variety_en": "Shwebo Pawsan",
+      "purity_count_pct": 100.0,
+      "purity_weight_pct": 100.0,
+      "adulteration_count_pct": 0.0,
+      "adulteration_weight_pct": 0.0,
+      "adulterant_count": 0,
+      "head_rice_pct": 86.0,
+      "broken_count": 14,
+      "broken_count_pct": 14.0,
+      "broken_weight_pct": 10.77,
+      "chalky_count": 99,
+      "chalky_pct": 99.0,
+      "discolored_count": 0,
+      "discolored_pct": 0.0,
+      "avg_length_mm": 5.37,
+      "avg_width_mm": 2.82,
+      "grade_tier": "EXPORT_15",
+      "grade_en": "Myanmar Standard Export Grade (15% Broken Standard)",
+      "grade_mm": "သာမန်ပို့ကုန်အဆင့်မီ (Export Grade 15% Broken)",
+      "economics": {
+        "claimed_variety_mm": "ရွှေဘိုပေါ်ဆန်းမွှေး",
+        "claimed_bag_price_mmk": 185000,
+        "fair_bag_value_mmk": 184074,
+        "loss_per_bag_mmk": 926,
+        "loss_per_100_bags_mmk": 92600,
+        "loss_pct": 0.5
+      },
+      "diagnostics": [
+        {
+          "severity": "good",
+          "title_mm": "မျိုးသန့်စင်မှု စံချိန်မီ (Verified Varietal Purity >= 95%)",
+          "detail_mm": "ရွှေဘိုပေါ်ဆန်းမွှေး မျိုးသန့်စင်မှု 100.0% ရှိသဖြင့် ပြည်ပပို့ကုန်နှင့် အထူးတန်း ဈေးကွက်စံနှုန်း ကိုက်ညီပါသည်။"
+        },
+        {
+          "severity": "info",
+          "title_mm": "ပုံမှန် ကြိတ်ခွဲမှုအဆင့် (Standard Milling Yield)",
+          "detail_mm": "ဆန်ကွဲနှုန်း 14.0% သည် ပို့ကုန် 10%–15% Broken စံနှုန်းအတွင်း ရှိပါသည်။ Special 5% အဆင့်ရရန် Length Grader ထပ်မံဖြတ်သန်းနိုင်ပါသည်။"
+        },
+        {
+          "severity": "info",
+          "title_mm": "ဗိုက်ဖြူစေ့ ပါဝင်မှု သတိပြုရန် (High Chalkiness Notice)",
+          "detail_mm": "ဗိုက်ဖြူစေ့ 99.0% တွေ့ရှိရသဖြင့် ကြိတ်ခွဲချိန် အက်ကွဲလွယ်နိုင်ပါသည်။ Polishing ဖိအား လျှော့ချကြိတ်ခွဲသင့်ပါသည်။"
+        }
+      ],
+      "summary_mm": "စုစုပေါင်း ဆန်အစေ့ (100) စေ့ [နမူနာအလေးချိန် ~2.50 g] အား စစ်ဆေးရာ အဓိကဆန်အမျိုးအစားမှာ 【ရွှေဘိုပေါ်ဆန်းမွှေး】 (100 စေ့၊ သန့်စင်မှု 100.0%) ဖြစ်ပါသည်။ အခြားဆန်အမျိုးအစား ရောနှောမှု လုံးဝမရှိပါ (100% မျိုးသန့်)။ ဆန်သားအပြည့် (Head Rice) 86.0% နှင့် ဆန်ကွဲ (Broken Rice) 14 စေ့ (14.0%) ပါဝင်သဖြင့် 【သာမန်ပို့ကုန်အဆင့်မီ (Export Grade 15% Broken)】 အဖြစ် သုံးသပ်အကြံပြုအပ်ပါသည်။",
+      "variety_breakdown": [
+        {
+          "variety_slug": "shwebo_pawsan",
+          "variety_mm": "ရွှေဘိုပေါ်ဆန်းမွှေး",
+          "variety_en": "Shwebo Pawsan",
+          "is_primary": true,
+          "count": 100,
+          "count_pct": 100.0,
+          "weight_pct": 100.0,
+          "bag_price_mmk": 185000
+        }
+      ],
+      "file": "ရွှေဘိုအကောင်း(၈၅)ဆန်ကွဲ(၁၅).HEIC",
+      "benchmark_note": "Expected: ~85% Whole Shwebo Pawsan + ~15% Broken Shwebo"
+    }
+  ]
+}

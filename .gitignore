@@ -1,0 +1,43 @@
+# Local Python toolchains & virtual environments
+.tools/
+.venv/
+venv/
+ENV/
+__pycache__/
+*.py[cod]
+
+# Office temporary lock files & superseded draft deck
+~$*
+ShweGrain_AI_Proposal_Presentation.pptx
+outputs/ppt_assets/
+
+# Generated training patches & YOLO training logs
+dataset/
+runs/
+/yolo11n.pt
+
+# Large PyTorch checkpoints (>100 MB hosted on GitHub Releases v1.0.0)
+weights/*.pt
+weights/*.pth
+!weights/best_yolo_seg.pt
+
+# Full raw training dataset (419 MB) - keep only the 6 Web UI preset benchmark trays
+rice/*
+!rice/mixed_test/
+rice/mixed_test/*
+!rice/mixed_test/*.HEIC
+!rice/defects/
+rice/defects/*
+!rice/defects/broken/
+rice/defects/broken/*
+!rice/defects/broken/mix1.HEIC
+!rice/ရွှေဘိုပေါ်ဆန်းမွှေး/
+rice/ရွှေဘိုပေါ်ဆန်းမွှေး/*
+!rice/ရွှေဘိုပေါ်ဆန်းမွှေး/IMG_4098.HEIC
+!rice/စံပယ်ဆန်မွှေး/
+rice/စံပယ်ဆန်မွှေး/*
+!rice/စံပယ်ဆန်မွှေး/IMG_4119.HEIC
+
+# OS metadata
+.DS_Store
+Thumbs.db

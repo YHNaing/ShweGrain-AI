@@ -1,0 +1,11 @@
+* text=auto
+*.pdf binary
+*.pptx binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.heic binary
+*.HEIC binary
+*.pt binary
+*.pth binary
+*.joblib binary

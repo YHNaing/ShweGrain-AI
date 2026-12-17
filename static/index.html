@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShweGrain-AI — Rice Quality &amp; Purity Inspection Workbench</title>
+  <style>
+    :root {
+      --bg-page: #f3f5f4;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8faf9;
+      --border: #d9e1dd;
+      --border-strong: #bcc9c2;
+      --ink: #1e293b;
+      --ink-secondary: #475569;
+      --ink-muted: #64748b;
+      --green-dark: #1b4332;
+      --green-mid: #2d6a4f;
+      --green-soft: #eaf4ef;
+      --red-dark: #b91c1c;
+      --red-soft: #fef2f2;
+      --amber-dark: #b45309;
+      --amber-soft: #fffbeb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Pyidaungsu", "Padauk", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-page);
+      color: var(--ink);
+      min-height: 100vh;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+    button, select, input { font-family: inherit; }
+
+    /* Top Navigation Bar */
+    .topbar {
+      background: var(--green-dark);
+      color: #ffffff;
+      padding: 10px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid #102a1f;
+    }
+    .brand-group { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    .brand-group h1 { font-size: 1.12rem; font-weight: 700; letter-spacing: 0.1px; }
+    .brand-group span.sub { font-size: 0.81rem; color: #cce5d8; }
+    .top-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.79rem; }
+    .status-ind {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: 4px; background: rgba(255,255,255,0.09); color: #d8f3dc;
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #52b788; }
+    .top-btn {
+      background: rgba(255, 255, 255, 0.13);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .top-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .top-btn.active { background: #ffffff; color: var(--green-dark); border-color: #ffffff; }
+
+    /* Main 2-Column App Shell */
+    .workspace {
+      display: grid;
+      grid-template-columns: 305px 1fr;
+      min-height: calc(100vh - 48px);
+    }
+    @media (max-width: 1040px) { .workspace { grid-template-columns: 1fr; } }
+
+    /* Left Sidebar */
+    .sidebar {
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      padding: 16px 15px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .sec-label {
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      margin-bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .upload-box {
+      border: 1.5px dashed var(--border-strong);
+      background: var(--bg-subtle);
+      border-radius: 7px;
+      padding: 16px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .upload-box:hover, .upload-box.drag {
+      border-color: var(--green-mid);
+      background: var(--green-soft);
+    }
+    .upload-box strong { display: block; font-size: 0.88rem; color: var(--green-dark); margin-bottom: 2px; }
+    .upload-box small { color: var(--ink-muted); font-size: 0.74rem; }
+
+    .btn-row { display: flex; gap: 7px; margin-top: 8px; flex-wrap: wrap; }
+    .btn {
+      padding: 7px 11px;
+      border-radius: 5px;
+      font-size: 0.81rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--ink);
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .btn:hover { background: var(--bg-subtle); }
+    .btn.active { background: var(--green-soft); color: var(--green-dark); border-color: var(--green-mid); }
+    .btn-green { background: var(--green-dark); color: #ffffff; border-color: var(--green-dark); }
+    .btn-green:hover { background: var(--green-mid); }
+
+    select.ctrl {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--ink);
+      font-size: 0.82rem;
+    }
+
+    .sample-list { display: flex; flex-direction: column; gap: 6px; }
+    .sample-item {
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .sample-item:hover { border-color: var(--green-mid); background: var(--green-soft); }
+    .sample-item.current { border-color: var(--green-dark); background: var(--green-soft); box-shadow: inset 3px 0 0 var(--green-dark); }
+    .sample-item .s-mm { display: block; font-size: 0.83rem; font-weight: 600; color: var(--ink); }
+    .sample-item .s-en { display: block; font-size: 0.72rem; color: var(--ink-muted); }
+
+    details.price-drawer {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg-subtle);
+      padding: 8px 10px;
+    }
+    details.price-drawer summary {
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      user-select: none;
+    }
+    .price-rows { margin-top: 9px; display: flex; flex-direction: column; gap: 5px; }
+    .price-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.77rem; color: var(--ink-secondary); }
+    .price-row input {
+      width: 94px; padding: 3px 6px; border: 1px solid var(--border-strong);
+      border-radius: 4px; text-align: right; font-size: 0.79rem;
+      font-variant-numeric: tabular-nums; background: #ffffff;
+    }
+
+    /* Main Content Area */
+    .content { padding: 16px 22px 42px; max-width: 1400px; }
+
+    /* Session History Strip */
+    .history-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 7px 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      flex-wrap: wrap;
+    }
+    .history-bar.visible { display: flex; }
+    .history-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .h-chip {
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      font-size: 0.76rem;
+      cursor: pointer;
+      color: var(--ink-secondary);
+      font-weight: 600;
+    }
+    .h-chip.active { background: var(--green-dark); color: #ffffff; border-color: var(--green-dark); }
+
+    /* Report Header */
+    .report-head {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 13px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 13px;
+    }
+    .report-title h2 { font-size: 1.08rem; font-weight: 700; color: var(--ink); }
+    .report-title p { font-size: 0.79rem; color: var(--ink-muted); margin-top: 2px; }
+    .grade-chip {
+      display: inline-block; padding: 2px 9px; border-radius: 4px;
+      font-size: 0.76rem; font-weight: 700; margin-left: 8px; vertical-align: middle;
+    }
+    .chip-ok { background: var(--green-soft); color: var(--green-dark); border: 1px solid #b7e4c7; }
+    .chip-bad { background: var(--red-soft); color: var(--red-dark); border: 1px solid #fecaca; }
+    .chip-warn { background: var(--amber-soft); color: var(--amber-dark); border: 1px solid #fde68a; }
+
+    /* 4 KPI Metrics */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 11px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 900px) { .metrics-row { grid-template-columns: repeat(2, 1fr); } }
+    .metric-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--green-mid);
+      border-radius: 7px;
+      padding: 11px 14px;
+    }
+    .metric-box.m-warn { border-top-color: var(--amber-dark); }
+    .metric-box.m-bad { border-top-color: var(--red-dark); }
+    .metric-box .m-lbl { font-size: 0.75rem; color: var(--ink-muted); font-weight: 600; }
+    .metric-box .m-val {
+      font-size: 1.46rem; font-weight: 700; color: var(--ink);
+      margin: 2px 0; font-variant-numeric: tabular-nums;
+    }
+    .metric-box .m-sub { font-size: 0.75rem; color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+
+    /* Main Split Workbench */
+    .inspect-grid {
+      display: grid;
+      grid-template-columns: 1.38fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 1180px) { .inspect-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 14px 15px;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 9px;
+      margin-bottom: 11px;
+      border-bottom: 1px solid var(--border);
+    }
+    .panel-head h3 { font-size: 0.9rem; font-weight: 700; color: var(--ink); }
+
+    /* Tray Toolbar (Original/Mask toggle + Spotlight Filter Pills) */
+    .tray-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      overflow: hidden;
+      background: var(--bg-subtle);
+    }
+    .seg-btn {
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      border-right: 1px solid var(--border);
+    }
+    .seg-btn:last-child { border-right: none; }
+    .seg-btn.active { background: var(--green-dark); color: #ffffff; }
+
+    .tray-box {
+      background: #14171a;
+      border-radius: 6px;
+      min-height: 370px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      position: relative;
+    }
+    .tray-stage { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+    .tray-stage img {
+      width: 100%;
+      max-height: 550px;
+      object-fit: contain;
+      display: block;
+      cursor: crosshair;
+      user-select: none;
+    }
+    .tray-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .hover-tip {
+      position: absolute;
+      display: none;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 0.74rem;
+      line-height: 1.35;
+      white-space: nowrap;
+      z-index: 20;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+
+    .tray-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 9px;
+      font-size: 0.76rem;
+      color: var(--ink-secondary);
+    }
+    .swatch {
+      display: inline-block; width: 10px; height: 10px;
+      border-radius: 2px; margin-right: 4px; vertical-align: middle;
+    }
+
+    /* Selected Grain Card */
+    .grain-detail-grid {
+      display: grid;
+      grid-template-columns: 188px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 600px) { .grain-detail-grid { grid-template-columns: 1fr; } }
+    .grain-detail-grid img {
+      width: 100%;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      cursor: zoom-in;
+    }
+    .kv-list { font-size: 0.8rem; color: var(--ink-secondary); line-height: 1.62; }
+    .kv-list strong { color: var(--ink); }
+
+    /* Composition Table */
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.81rem;
+      margin-bottom: 10px;
+    }
+    .comp-table th, .comp-table td {
+      padding: 5px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+    }
+    .comp-table th { font-size: 0.73rem; color: var(--ink-muted); background: var(--bg-subtle); }
+    .mini-bar {
+      height: 6px; background: #e2e8f0; border-radius: 3px;
+      overflow: hidden; width: 64px; display: inline-block;
+      vertical-align: middle; margin-right: 6px;
+    }
+    .mini-bar > i { display: block; height: 100%; }
+
+    /* Length Distribution Histogram Box */
+    .hist-wrap {
+      margin: 10px 0 11px;
+      padding: 9px 10px 6px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--bg-subtle);
+    }
+    .hist-title {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      margin-bottom: 4px;
+    }
+
+    .note-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-left: 3.5px solid var(--green-dark);
+      border-radius: 5px;
+      padding: 9px 11px;
+      font-size: 0.82rem;
+      color: var(--ink);
+      line-height: 1.62;
+    }
+    .advice-item {
+      margin-top: 7px;
+      padding: 7px 10px;
+      border-radius: 5px;
+      font-size: 0.79rem;
+      border: 1px solid var(--border);
+      background: #ffffff;
+    }
+
+    /* Bottom Tabs */
+    .tabs-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 11px;
+    }
+    .tab-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 5px 12px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--green-soft); color: var(--green-dark); border-color: #b7e4c7; }
+
+    .data-table-wrap { max-height: 270px; overflow-y: auto; border: 1px solid var(--border); border-radius: 5px; }
+    table.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+    table.data-tbl th, table.data-tbl td { padding: 6px 9px; border-bottom: 1px solid var(--border); text-align: left; }
+    table.data-tbl th { background: var(--bg-subtle); position: sticky; top: 0; color: var(--ink-secondary); font-size: 0.74rem; }
+    table.data-tbl tr.clickable { cursor: pointer; }
+    table.data-tbl tr.clickable:hover { background: var(--green-soft); }
+    table.data-tbl tr.selected-row { background: var(--green-soft); font-weight: 600; }
+
+    .badge { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; }
+    .badge.pure_whole { background: var(--green-soft); color: var(--green-dark); }
+    .badge.adulterant { background: var(--red-soft); color: var(--red-dark); }
+    .badge.broken { background: var(--amber-soft); color: var(--amber-dark); }
+    .badge.discolored { background: var(--amber-soft); color: var(--amber-dark); }
+
+    .cam-samples-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 11px; }
+    .cam-tile { border: 1px solid var(--border); border-radius: 6px; padding: 8px; background: var(--bg-subtle); cursor: pointer; }
+    .cam-tile:hover { border-color: var(--green-mid); }
+    .cam-tile img { width: 100%; border-radius: 4px; display: block; margin-bottom: 5px; }
+
+    /* Loading & Modals */
+    .loading-mask {
+      display: none; position: fixed; inset: 0; background: rgba(255, 255, 255, 0.82);
+      z-index: 100; place-items: center; text-align: center;
+    }
+    .loading-mask.active { display: grid; }
+    .spin {
+      width: 36px; height: 36px; border: 3.5px solid #cbd5e1;
+      border-top-color: var(--green-dark); border-radius: 50%;
+      animation: rot 0.75s linear infinite; margin: 0 auto 9px;
+    }
+    @keyframes rot { to { transform: rotate(360deg); } }
+
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.82);
+      z-index: 95; place-items: center; padding: 20px;
+    }
+    .modal.open { display: grid; }
+    .modal img, .modal video {
+      max-width: 92vw; max-height: 86vh; border-radius: 6px;
+      background: #ffffff; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Clean Print Layout for Official Bilingual Sheet */
+    @media print {
+      .topbar, .sidebar, .history-bar, .tray-toolbar, #exportActions, .tabs-bar { display: none !important; }
+      .workspace { display: block; }
+      .content { padding: 0; max-width: 100%; }
+      body { background: #ffffff; font-size: 12px; }
+      .panel, .report-head, .metric-box { break-inside: avoid; box-shadow: none; }
+      .tray-stage img { max-height: 360px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <h1>ShweGrain-AI (ရွှေသီးနှံ AI)</h1>
+      <span class="sub" data-i18n="appSub">မြန်မာ့ဆန် အရည်အသွေးနှင့် အမျိုးအစားရောနှောမှု စစ်ဆေးရေးစနစ်</span>
+    </div>
+    <div class="top-tools">
+      <span class="status-ind"><i class="status-dot"></i>Offline GPU Ready</span>
+      <button class="top-btn" id="valMetricBtn" onclick="openConfusionMatrix()">Validation Matrix</button>
+      <button class="top-btn" id="langBtn" onclick="toggleLanguage()" title="Switch Myanmar+English / English Only">MY + EN</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="sec-label">
+          <span data-i18n="lblUpload">နမူနာပုံ တင်ရန် (Sample Image)</span>
+          <span style="font-weight:400; color:var(--ink-muted);">HEIC / JPG</span>
+        </div>
+        <input type="file" id="fileInput" accept=".heic,.HEIC,image/*" hidden />
+        <div class="upload-box" id="dropzone" onclick="document.getElementById('fileInput').click()">
+          <strong data-i18n="dropTitle">ဓာတ်ပုံ ရွေးရန် (သို့) ဆွဲထည့်ရန်</strong>
+          <small data-i18n="dropSub">iPhone .HEIC / JPG ပုံ တိုက်ရိုက်တင်နိုင်သည်</small>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-green" style="flex:1;" onclick="document.getElementById('fileInput').click()">Browse Photo</button>
+          <button class="btn" style="flex:1;" onclick="openWebcamModal()">Camera</button>
+        </div>
+
+        <div style="margin-top:11px;">
+          <div class="sec-label" style="margin-bottom:4px;" data-i18n="lblRefVar">စံထားစစ်ဆေးမည့် ဆန် (Reference)</div>
+          <select class="ctrl" id="expectedSelect">
+            <option value="">Auto-Detect Primary Variety</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">
+          <span data-i18n="lblSamples">စမ်းသပ်နမူနာများ (Test Samples)</span>
+        </div>
+        <div class="sample-list" id="presetList"></div>
+      </div>
+
+      <details class="price-drawer">
+        <summary data-i18n="lblPrices">ဆန်ပေါက်ဈေး ပြင်ရန် (၁၀၈ ပေါင်/အိတ် - Ks)</summary>
+        <div class="price-rows" id="priceInputsList"></div>
+      </details>
+    </aside>
+
+    <!-- Main Lab Sheet -->
+    <main class="content">
+      <!-- Recent Session History & Comparison Strip -->
+      <div class="history-bar" id="historyBar">
+        <div class="history-chips" id="historyChips"></div>
+        <button class="btn" id="compareBtn" style="padding:4px 10px; font-size:0.76rem; display:none;" onclick="openCompareModal()">
+          Compare Samples (နှိုင်းယှဉ်ရန်)
+        </button>
+      </div>
+
+      <div class="report-head">
+        <div class="report-title">
+          <h2 id="verdictTitle">စစ်ဆေးမည့် ဆန်နမူနာပုံ ရွေးချယ်ပါ (Select a Rice Sample)</h2>
+          <p id="verdictSub">ဘယ်ဘက်ရှိ စမ်းသပ်နမူနာ တစ်ခုခုကို နှိပ်ပါ (သို့မဟုတ်) ဖုန်းဖြင့် ရိုက်ထားသော ဆန်ဗန်းပုံ တင်ပါ။</p>
+        </div>
+        <div class="btn-row" id="exportActions" style="display:none; margin-top:0;">
+          <button class="btn" onclick="window.print()" title="Print full Myanmar + English sheet">Print Sheet</button>
+          <button class="btn" onclick="downloadCsv()">Excel CSV</button>
+          <button class="btn btn-green" onclick="downloadCertificate()">QR PDF Certificate</button>
+        </div>
+      </div>
+
+      <div class="metrics-row">
+        <div class="metric-box" id="boxPurity">
+          <div class="m-lbl" data-i18n="kpi1">မျိုးသန့်စင်မှု (Variety Purity)</div>
+          <div class="m-val" id="kpiPurity">—</div>
+          <div class="m-sub" id="kpiPuritySub">Est. Weight Ratio: —</div>
+        </div>
+        <div class="metric-box" id="boxAdult">
+          <div class="m-lbl" data-i18n="kpi2">အခြားဆန် ရောနှောမှု (Mixed-In)</div>
+          <div class="m-val" id="kpiAdult">—</div>
+          <div class="m-sub" id="kpiAdultSub">Foreign Kernels: —</div>
+        </div>
+        <div class="metric-box m-warn" id="boxBroken">
+          <div class="m-lbl" data-i18n="kpi3">ဆန်ကွဲနှုန်း (Broken &lt;75%)</div>
+          <div class="m-val" id="kpiBroken">—</div>
+          <div class="m-sub" id="kpiBrokenSub">Head Rice: —</div>
+        </div>
+        <div class="metric-box" id="boxLoss">
+          <div class="m-lbl" data-i18n="kpi4">တစ်အိတ် တန်ဖိုးကွာဟချက် (Price Impact)</div>
+          <div class="m-val" id="kpiLoss">—</div>
+          <div class="m-sub" id="kpiLossSub">Fair Bag Value: —</div>
+        </div>
+      </div>
+
+      <div class="inspect-grid">
+        <!-- Left: Interactive Tray Viewer -->
+        <div class="panel">
+          <div class="panel-head">
+            <h3 data-i18n="trayHead">ဆန်ဗန်း စစ်ဆေးချက်ပုံ (Sample Tray Inspection)</h3>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <span id="speedBadge" style="font-size:0.75rem; color:var(--ink-muted);"></span>
+              <button class="btn" style="padding:3px 8px; font-size:0.74rem;" onclick="zoomCurrentTray()">Zoom</button>
+            </div>
+          </div>
+
+          <div class="tray-toolbar" id="trayToolbar" style="display:none;">
+            <div class="seg-group" title="Toggle between AI colored masks and raw unedited photo (Shortcut: Hold Space)">
+              <button class="seg-btn active" id="viewBtnMask" onclick="setPhotoViewMode('mask')">AI Color Mask</button>
+              <button class="seg-btn" id="viewBtnOrig" onclick="setPhotoViewMode('orig')">Original Photo (မူရင်းပုံ)</button>
+            </div>
+            <div class="seg-group" id="spotlightGroup">
+              <button class="seg-btn active" data-spot="all" onclick="setSpotlight('all', this)">All</button>
+              <button class="seg-btn" data-spot="adulterant" onclick="setSpotlight('adulterant', this)" id="spotBtnAdult">Mixed</button>
+              <button class="seg-btn" data-spot="broken" onclick="setSpotlight('broken', this)" id="spotBtnBrk">Broken</button>
+            </div>
+          </div>
+
+          <div class="tray-box" id="trayWrap">
+            <p style="color:#94a3b8; font-size:0.84rem; padding:24px; text-align:center;">
+              ဓာတ်ပုံတင်လိုက်သောအခါ ဆန်တစ်စေ့ချင်း အရောင်ခွဲခြားထားသည့်ပုံ ဤနေရာတွင် ပေါ်လာပါမည်။
+            </p>
+          </div>
+
+          <div class="tray-footer">
+            <div>
+              <span><i class="swatch" style="background:#2de16e;"></i>Pure Whole (မျိုးသန့်)</span>
+              <span style="margin-left:11px;"><i class="swatch" style="background:#fa2d3c;"></i>Mixed-In (ရောနှော)</span>
+              <span style="margin-left:11px;"><i class="swatch" style="background:#ffc314;"></i>Broken (ဆန်ကွဲ)</span>
+            </div>
+            <span style="color:var(--ink-muted);">Hover or click any grain to inspect</span>
+          </div>
+        </div>
+
+        <!-- Right: Selected Grain + Composition + Length Histogram + Notes -->
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="panel">
+            <div class="panel-head">
+              <h3 data-i18n="selHead">ရွေးထားသော ဆန်စေ့ အသေးစိတ် (Selected Kernel)</h3>
+              <span id="microGrainBadge" style="font-size:0.76rem; font-weight:700; color:var(--green-dark);">—</span>
+            </div>
+            <div id="microContent" style="font-size:0.81rem; color:var(--ink-muted);">
+              ဘယ်ဘက်ပုံပေါ်ရှိ ဆန်စေ့တစ်စေ့ကို နှိပ်လိုက်ပါက <code>1:1 အနီးကပ်ပုံ</code>၊ အလျား/အနံ (mm) နှင့် AI Heatmap ပေါ်လာပါမည်။
+            </div>
+          </div>
+
+          <div class="panel" style="flex:1;">
+            <div class="panel-head">
+              <h3 data-i18n="sumHead">အမျိုးအစား ပါဝင်မှုနှင့် အလျားဖြန့်ကြက်မှု (Summary)</h3>
+              <span id="avgDimBadge" style="font-size:0.75rem; color:var(--ink-muted);"></span>
+            </div>
+
+            <div id="breakdownWrap">
+              <p style="color:var(--ink-muted); font-size:0.81rem; margin-bottom:8px;">No sample loaded yet.</p>
+            </div>
+
+            <!-- Inline SVG Kernel Length Histogram -->
+            <div class="hist-wrap" id="histWrap" style="display:none;">
+              <div class="hist-title">
+                <span>Kernel Length Distribution (ဆန်အလျား mm)</span>
+                <span id="histCutoffLbl" style="color:var(--amber-dark);"></span>
+              </div>
+              <div id="histSvgBox"></div>
+            </div>
+
+            <div class="note-box" id="summaryMmBox">
+              စစ်ဆေးပြီးသောအခါ မြန်မာဘာသာဖြင့် အရည်အသွေး သုံးသပ်ချက်နှင့် ကြိတ်ခွဲမှု အကြံပြုချက်များ ဤနေရာတွင် ပေါ်လာပါမည်။
+            </div>
+            <div id="diagnosticsBox"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabbed Bottom Grain Log & Grad-CAM Samples -->
+      <div class="panel">
+        <div class="tabs-bar">
+          <div class="tab-btns">
+            <button class="tab-btn active" id="tabBtnTable" onclick="switchBottomTab('table')">အစေ့တစ်စေ့ချင်း စာရင်း (Grain Table)</button>
+            <button class="tab-btn" id="tabBtnCam" onclick="switchBottomTab('cam')">AI Heatmap နမူနာများ (Grad-CAM)</button>
+          </div>
+          <div id="tableFilterGroup" style="display:flex; gap:5px;">
+            <button class="btn active" data-tflt="all" style="padding:4px 10px; font-size:0.75rem;" onclick="setGrainFilter('all', this)">All</button>
+            <button class="btn" data-tflt="adulterant" style="padding:4px 10px; font-size:0.75rem;" onclick="setGrainFilter('adulterant', this)">Mixed-In</button>
+            <button class="btn" data-tflt="broken" style="padding:4px 10px; font-size:0.75rem;" onclick="setGrainFilter('broken', this)">Broken</button>
+          </div>
+        </div>
+
+        <div id="bottomTablePane">
+          <div class="data-table-wrap">
+            <table class="data-tbl">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Variety (ဆန်အမျိုးအစား)</th>
+                  <th>Conf</th>
+                  <th>Status</th>
+                  <th>Length &times; Width</th>
+                  <th>Area</th>
+                  <th>Est. Mass</th>
+                  <th>Chalk %</th>
+                </tr>
+              </thead>
+              <tbody id="grainTableBody">
+                <tr><td colspan="8" style="text-align:center; color:var(--ink-muted); padding:15px;">No grains loaded.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="bottomCamPane" style="display:none;">
+          <p style="font-size:0.78rem; color:var(--ink-muted); margin-bottom:9px;">
+            Left side of each card: calibrated full grain &amp; 1:1 endosperm zoom. Right side: ConvNeXt Spatial Grad-CAM heatmap.
+          </p>
+          <div class="cam-samples-grid" id="gradcamGrid"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div class="loading-mask" id="loader">
+    <div>
+      <div class="spin"></div>
+      <strong style="color:var(--green-dark); display:block;">ဆန်စေ့များကို စစ်ဆေးတွက်ချက်နေပါသည်...</strong>
+      <span style="font-size:0.79rem; color:var(--ink-muted);">Calibrating scale &amp; classifying individual kernels</span>
+    </div>
+  </div>
+
+  <!-- Image Preview Modal -->
+  <div class="modal" id="imgModal" onclick="this.classList.remove('open')">
+    <img id="modalImg" src="" alt="Preview" />
+  </div>
+
+  <!-- Side-by-Side Sample Comparison Modal -->
+  <div class="modal" id="compareModal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="panel" style="max-width:860px; width:100%; max-height:88vh; overflow-y:auto;">
+      <div class="panel-head">
+        <h3>စစ်ဆေးခဲ့သော နမူနာများ နှိုင်းယှဉ်ချက် (Session Sample Comparison)</h3>
+        <button class="btn" style="padding:2px 9px;" onclick="document.getElementById('compareModal').classList.remove('open')">&times;</button>
+      </div>
+      <div id="compareTableBox"></div>
+    </div>
+  </div>
+
+  <!-- Live Camera Modal -->
+  <div class="modal" id="camModal">
+    <div class="panel" style="max-width:680px; width:100%; text-align:center;">
+      <div class="panel-head">
+        <h3>Camera Capture (ကင်မရာဖြင့် ရိုက်ယူရန်)</h3>
+        <button class="btn" style="padding:2px 8px;" onclick="closeWebcamModal()">&times;</button>
+      </div>
+      <video id="camVideo" autoplay playsinline style="width:100%; border-radius:6px; background:#000;"></video>
+      <div class="btn-row" style="justify-content:center; margin-top:12px;">
+        <button class="btn btn-green" onclick="captureWebcamFrame()">Capture &amp; Inspect</button>
+        <button class="btn" onclick="closeWebcamModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentResult = null;
+    let sessionHistory = [];
+    let currentFilter = 'all';
+    let photoViewMode = 'mask';   // 'mask' | 'orig'
+    let spotlightMode = 'all';    // 'all' | 'adulterant' | 'broken'
+    let selectedGrainId = null;
+    let langMode = 'my_en';       // 'my_en' | 'en'
+    let camStream = null;
+    let customBagPrices = {};
+
+    const STATUS_LABELS = {
+      my_en: { pure_whole: 'မျိုးသန့်အကောင်း', adulterant: 'ရောနှောဆန်', broken: 'ဆန်ကွဲ', discolored: 'အရောင်ပျက်' },
+      en:    { pure_whole: 'Pure Whole', adulterant: 'Adulterant', broken: 'Broken', discolored: 'Discolored' }
+    };
+
+    const I18N = {
+      my_en: {
+        appSub: 'မြန်မာ့ဆန် အရည်အသွေးနှင့် အမျိုးအစားရောနှောမှု စစ်ဆေးရေးစနစ်',
+        lblUpload: 'နမူနာပုံ တင်ရန် (Sample Image)',
+        dropTitle: 'ဓာတ်ပုံ ရွေးရန် (သို့) ဆွဲထည့်ရန်',
+        dropSub: 'iPhone .HEIC / JPG ပုံ တိုက်ရိုက်တင်နိုင်သည်',
+        lblRefVar: 'စံထားစစ်ဆေးမည့် ဆန် (Reference)',
+        lblSamples: 'စမ်းသပ်နမူနာများ (Test Samples)',
+        lblPrices: 'ဆန်ပေါက်ဈေး ပြင်ရန် (၁၀၈ ပေါင်/အိတ် - Ks)',
+        kpi1: 'မျိုးသန့်စင်မှု (Variety Purity)',
+        kpi2: 'အခြားဆန် ရောနှောမှု (Mixed-In)',
+        kpi3: 'ဆန်ကွဲနှုန်း (Broken <75%)',
+        kpi4: 'တစ်အိတ် တန်ဖိုးကွာဟချက် (Price Impact)',
+        trayHead: 'ဆန်ဗန်း စစ်ဆေးချက်ပုံ (Sample Tray Inspection)',
+        selHead: 'ရွေးထားသော ဆန်စေ့ အသေးစိတ် (Selected Kernel)',
+        sumHead: 'အမျိုးအစား ပါဝင်မှုနှင့် အလျားဖြန့်ကြက်မှု (Summary)',
+      },
+      en: {
+        appSub: 'Myanmar Rice Export Grading & Variety Adulteration Inspection Workbench',
+        lblUpload: 'Sample Image Input',
+        dropTitle: 'Click or Drop Rice Photo',
+        dropSub: 'Supports iPhone .HEIC and .JPG with auto scale',
+        lblRefVar: 'Target Reference Variety',
+        lblSamples: 'Saved Benchmark Samples',
+        lblPrices: 'Edit Market Bag Prices (108-lb / MMK)',
+        kpi1: 'Variety Purity (%)',
+        kpi2: 'Foreign Adulteration (%)',
+        kpi3: 'Broken Rice (<75% ISO)',
+        kpi4: 'Estimated Bag Value Impact',
+        trayHead: 'Annotated Sample Tray Inspection',
+        selHead: 'Selected Kernel Microscope',
+        sumHead: 'Variety Composition & Size Distribution',
+      }
+    };
+
+    function toggleLanguage() {
+      langMode = (langMode === 'my_en') ? 'en' : 'my_en';
+      document.getElementById('langBtn').textContent = (langMode === 'my_en') ? 'MY + EN' : 'EN ONLY';
+      const dict = I18N[langMode];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      if (currentResult) renderResult(currentResult, false);
+    }
+
+    async function initMeta() {
+      try {
+        const res = await fetch('/api/meta');
+        const data = await res.json();
+        const sel = document.getElementById('expectedSelect');
+        const pbox = document.getElementById('priceInputsList');
+        pbox.innerHTML = '';
+
+        (data.varieties || []).forEach(v => {
+          customBagPrices[v.slug] = v.default_price_mmk;
+          const opt = document.createElement('option');
+          opt.value = v.slug;
+          opt.textContent = `${v.mm} (${v.en})`;
+          sel.appendChild(opt);
+
+          const row = document.createElement('div');
+          row.className = 'price-row';
+          row.innerHTML = `
+            <span>${v.mm}</span>
+            <input type="number" step="1000" min="10000" value="${v.default_price_mmk}"
+              data-slug="${v.slug}" oninput="onPriceEdit(this)" />`;
+          pbox.appendChild(row);
+        });
+
+        const plist = document.getElementById('presetList');
+        plist.innerHTML = '';
+        (data.presets || []).forEach(p => {
+          const btn = document.createElement('button');
+          btn.className = 'sample-item';
+          btn.setAttribute('data-preset-key', p.key);
+          btn.innerHTML = `<span class="s-mm">${p.label_mm}</span><span class="s-en">${p.label_en}</span>`;
+          btn.onclick = () => runPreset(p.key, btn);
+          plist.appendChild(btn);
+        });
+
+        if (data.evaluation && data.evaluation.validation) {
+          const v = data.evaluation.validation;
+          document.getElementById('valMetricBtn').textContent = `Validation: ${v.best_val_acc}% (Matrix)`;
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    function setLoading(on) { document.getElementById('loader').classList.toggle('active', on); }
+
+    function switchBottomTab(tab) {
+      const isTbl = (tab === 'table');
+      document.getElementById('tabBtnTable').classList.toggle('active', isTbl);
+      document.getElementById('tabBtnCam').classList.toggle('active', !isTbl);
+      document.getElementById('bottomTablePane').style.display = isTbl ? 'block' : 'none';
+      document.getElementById('tableFilterGroup').style.display = isTbl ? 'flex' : 'none';
+      document.getElementById('bottomCamPane').style.display = isTbl ? 'none' : 'block';
+    }
+
+    function onPriceEdit(inp) {
+      customBagPrices[inp.getAttribute('data-slug')] = parseFloat(inp.value) || 0;
+      recalcEconomicsLive();
+    }
+
+    function recalcEconomicsLive() {
+      if (!currentResult || !currentResult.variety_breakdown) return;
+      const prim = currentResult.primary_variety_slug;
+      const claimed = customBagPrices[prim] || 130000;
+      let weighted = 0;
+      for (const b of currentResult.variety_breakdown) {
+        weighted += (b.weight_pct / 100.0) * (customBagPrices[b.variety_slug] || 110000);
+      }
+      const excessBrk = Math.max(0, (currentResult.broken_weight_pct || 0) - 10.0);
+      const disc = Math.max(0.70, 1.0 - 0.0065 * excessBrk);
+      const fair = Math.round(weighted * disc);
+      const loss = Math.max(0, Math.round(claimed - fair));
+
+      document.getElementById('boxLoss').className = loss > 2500 ? 'metric-box m-bad' : 'metric-box';
+      document.getElementById('kpiLoss').textContent = loss > 0 ? `-${loss.toLocaleString()} Ks` : `0 Ks`;
+      document.getElementById('kpiLossSub').textContent =
+        langMode === 'en'
+          ? `Fair: ${fair.toLocaleString()} / Claimed: ${claimed.toLocaleString()} Ks`
+          : `အမှန် ${fair.toLocaleString()} / မူရင်း ${claimed.toLocaleString()} Ks`;
+    }
+
+    async function runPreset(key, btnEl) {
+      document.querySelectorAll('.sample-item').forEach(b => b.classList.remove('current'));
+      if (btnEl) btnEl.classList.add('current');
+      setLoading(true);
+      try {
+        const exp = document.getElementById('expectedSelect').value;
+        const pjson = JSON.stringify(customBagPrices);
+        const res = await fetch(`/api/inspect_preset/${encodeURIComponent(key)}?expected_variety=${encodeURIComponent(exp)}&prices_json=${encodeURIComponent(pjson)}`, { method: 'POST' });
+        const data = await res.json();
+        data._label = data.preset_label_en || key;
+        renderResult(data, true);
+      } catch (err) { alert('Inspection error: ' + err); }
+      finally { setLoading(false); }
+    }
+
+    async function uploadFile(file) {
+      if (!file) return;
+      document.querySelectorAll('.sample-item').forEach(b => b.classList.remove('current'));
+      setLoading(true);
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('expected_variety', document.getElementById('expectedSelect').value);
+        fd.append('prices_json', JSON.stringify(customBagPrices));
+        const res = await fetch('/api/inspect', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Upload failed');
+        data._label = file.name;
+        renderResult(data, true);
+      } catch (err) { alert('Error: ' + err.message); }
+      finally { setLoading(false); }
+    }
+
+    function pushHistory(r) {
+      sessionHistory = sessionHistory.filter(x => x.inspection_id !== r.inspection_id);
+      sessionHistory.unshift(r);
+      if (sessionHistory.length > 6) sessionHistory.pop();
+      renderHistoryBar();
+    }
+
+    function renderHistoryBar() {
+      const bar = document.getElementById('historyBar');
+      if (sessionHistory.length === 0) { bar.classList.remove('visible'); return; }
+      bar.classList.add('visible');
+      const chips = document.getElementById('historyChips');
+      chips.innerHTML = `<span style="font-size:0.75rem; color:var(--ink-muted); font-weight:600;">Session:</span>` +
+        sessionHistory.map((item, idx) => {
+          const isAct = currentResult && item.inspection_id === currentResult.inspection_id;
+          const shortName = item.primary_variety_en + ` (${item.purity_count_pct}% pure, ${item.broken_count_pct}% brk)`;
+          return `<button class="h-chip ${isAct ? 'active' : ''}" onclick="loadFromHistory(${idx})">#${sessionHistory.length - idx} ${shortName}</button>`;
+        }).join('');
+      document.getElementById('compareBtn').style.display = sessionHistory.length >= 2 ? 'inline-block' : 'none';
+    }
+
+    function loadFromHistory(idx) {
+      if (sessionHistory[idx]) renderResult(sessionHistory[idx], false);
+    }
+
+    function openCompareModal() {
+      const rows = sessionHistory.map((s, i) => `
+        <tr>
+          <td><strong>#${sessionHistory.length - i}</strong> ${s._label || s.inspection_id}</td>
+          <td>${s.primary_variety_mm} (${s.primary_variety_en})</td>
+          <td>${s.grain_count}</td>
+          <td style="color:${s.purity_count_pct < 95 ? '#b91c1c' : '#1b4332'}; font-weight:700;">${s.purity_count_pct}%</td>
+          <td>${s.broken_count_pct}%</td>
+          <td>${s.avg_length_mm} &times; ${s.avg_width_mm} mm</td>
+          <td>${(s.economics?.fair_bag_value_mmk || 0).toLocaleString()} Ks</td>
+        </tr>`).join('');
+      document.getElementById('compareTableBox').innerHTML = `
+        <table class="data-tbl">
+          <thead>
+            <tr>
+              <th>Sample</th><th>Primary Variety</th><th>Grains</th>
+              <th>Purity %</th><th>Broken %</th><th>Mean L&times;W</th><th>Fair Bag Value</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+      document.getElementById('compareModal').classList.add('open');
+    }
+
+    function setPhotoViewMode(mode) {
+      photoViewMode = mode;
+      document.getElementById('viewBtnMask').classList.toggle('active', mode === 'mask');
+      document.getElementById('viewBtnOrig').classList.toggle('active', mode === 'orig');
+      const img = document.getElementById('trayImg');
+      if (!img || !currentResult) return;
+      if (mode === 'orig' && currentResult.original_image_b64) {
+        img.src = currentResult.original_image_b64;
+      } else {
+        img.src = currentResult.annotated_image_b64;
+      }
+    }
+
+    function setSpotlight(mode, btn) {
+      spotlightMode = mode;
+      document.querySelectorAll('#spotlightGroup .seg-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderSvgOverlay();
+    }
+
+    function renderSvgOverlay() {
+      const svg = document.getElementById('traySvg');
+      if (!svg || !currentResult) return;
+      let shapes = '';
+
+      if (spotlightMode !== 'all') {
+        // Dim background subtly and highlight matching grains cleanly
+        shapes += `<rect x="0" y="0" width="1000" height="1000" fill="rgba(0,0,0,0.42)" />`;
+        for (const g of currentResult.grains) {
+          const match = (spotlightMode === 'adulterant' && g.is_adulterant) || (spotlightMode === 'broken' && g.is_broken);
+          if (match) {
+            const [bx, by, bw, bh] = g.norm_bbox;
+            const stroke = g.is_adulterant ? '#ff4d5a' : '#ffd12b';
+            shapes += `<rect x="${bx*1000 - 3}" y="${by*1000 - 3}" width="${bw*1000 + 6}" height="${bh*1000 + 6}" rx="4" fill="rgba(255,255,255,0.08)" stroke="${stroke}" stroke-width="3" />`;
+          }
+        }
+      }
+
+      if (selectedGrainId != null) {
+        const sel = currentResult.grains.find(g => g.grain_id === selectedGrainId);
+        if (sel) {
+          const [bx, by, bw, bh] = sel.norm_bbox;
+          shapes += `<rect x="${bx*1000 - 4}" y="${by*1000 - 4}" width="${bw*1000 + 8}" height="${bh*1000 + 8}" rx="4" fill="none" stroke="#ffffff" stroke-width="3" />`;
+        }
+      }
+      svg.innerHTML = shapes;
+    }
+
+    function renderLengthHistogram(r) {
+      const wrap = document.getElementById('histWrap');
+      if (!r.grains || r.grains.length < 3) { wrap.style.display = 'none'; return; }
+      wrap.style.display = 'block';
+
+      const minMm = 2.5, maxMm = 9.0, bins = 26;
+      const step = (maxMm - minMm) / bins;
+      const pureCounts = new Array(bins).fill(0);
+      const otherCounts = new Array(bins).fill(0);
+
+      for (const g of r.grains) {
+        const b = Math.min(bins - 1, Math.max(0, Math.floor((g.length_mm - minMm) / step)));
+        if (g.is_adulterant) otherCounts[b]++;
+        else pureCounts[b]++;
+      }
+      const maxBin = Math.max(1, ...pureCounts.map((v, i) => v + otherCounts[i]));
+      const W = 420, H = 74, padB = 16;
+      const plotH = H - padB;
+      const barW = W / bins;
+
+      let barsSvg = '';
+      for (let i = 0; i < bins; i++) {
+        const pH = (pureCounts[i] / maxBin) * (plotH - 6);
+        const oH = (otherCounts[i] / maxBin) * (plotH - 6);
+        const x = i * barW + 1;
+        const binCenterMm = minMm + (i + 0.5) * step;
+        const isShort = r.broken_cutoff_mm && binCenterMm < r.broken_cutoff_mm;
+        const pCol = isShort ? '#d97706' : '#2d6a4f';
+        if (pH > 0) barsSvg += `<rect x="${x.toFixed(1)}" y="${(plotH - pH).toFixed(1)}" width="${(barW - 1.8).toFixed(1)}" height="${pH.toFixed(1)}" fill="${pCol}" />`;
+        if (oH > 0) barsSvg += `<rect x="${x.toFixed(1)}" y="${(plotH - pH - oH).toFixed(1)}" width="${(barW - 1.8).toFixed(1)}" height="${oH.toFixed(1)}" fill="#b91c1c" />`;
+      }
+
+      // Draw ISO 7301 broken cutoff line
+      let cutoffSvg = '';
+      if (r.broken_cutoff_mm) {
+        const cx = Math.min(W - 4, Math.max(4, ((r.broken_cutoff_mm - minMm) / (maxMm - minMm)) * W));
+        cutoffSvg = `<line x1="${cx.toFixed(1)}" y1="2" x2="${cx.toFixed(1)}" y2="${plotH}" stroke="#b45309" stroke-width="1.5" stroke-dasharray="3,2" />`;
+        document.getElementById('histCutoffLbl').textContent = `Broken cutoff: < ${r.broken_cutoff_mm} mm`;
+      }
+
+      let ticksSvg = '';
+      for (let mm = 3; mm <= 8; mm++) {
+        const tx = ((mm - minMm) / (maxMm - minMm)) * W;
+        ticksSvg += `<text x="${tx.toFixed(1)}" y="${H - 3}" font-size="9.5" fill="#64748b" text-anchor="middle">${mm}mm</text>`;
+      }
+
+      document.getElementById('histSvgBox').innerHTML =
+        `<svg viewBox="0 0 ${W} ${H}" style="width:100%; height:74px; display:block;">
+          <line x1="0" y1="${plotH}" x2="${W}" y2="${plotH}" stroke="#cbd5e1" stroke-width="1" />
+          ${barsSvg}${cutoffSvg}${ticksSvg}
+        </svg>`;
+    }
+
+    function renderResult(r, addToHistory = true) {
+      if (r.error) { alert(r.error); return; }
+      currentResult = r;
+      photoViewMode = 'mask';
+      spotlightMode = 'all';
+      if (addToHistory) pushHistory(r);
+      else renderHistoryBar();
+
+      const sl = STATUS_LABELS[langMode];
+      let chipCls = 'chip-ok';
+      if (r.grade_tier === 'ADULTERATED') chipCls = 'chip-bad';
+      else if (r.grade_tier === 'SUB_STANDARD' || r.broken_count_pct > 15) chipCls = 'chip-warn';
+
+      const gradeText = langMode === 'en' ? r.grade_en : r.grade_mm;
+      document.getElementById('verdictTitle').innerHTML =
+        `${r.primary_variety_mm} (${r.primary_variety_en}) <span class="grade-chip ${chipCls}">${gradeText}</span>`;
+      document.getElementById('verdictSub').textContent =
+        `Inspected: ${r.grain_count} kernels (~${r.sample_weight_g} g)  ·  ID: ${r.inspection_id}`;
+      document.getElementById('exportActions').style.display = 'flex';
+
+      document.getElementById('kpiPurity').textContent = `${r.purity_count_pct}%`;
+      document.getElementById('kpiPuritySub').textContent = `Weight Purity: ${r.purity_weight_pct}%`;
+
+      document.getElementById('boxAdult').className = r.adulteration_count_pct > 5 ? 'metric-box m-bad' : 'metric-box';
+      document.getElementById('kpiAdult').textContent = `${r.adulteration_count_pct}%`;
+      document.getElementById('kpiAdultSub').textContent = `Foreign: ${r.adulterant_count} / ${r.grain_count} grains`;
+
+      document.getElementById('kpiBroken').textContent = `${r.broken_count_pct}%`;
+      document.getElementById('kpiBrokenSub').textContent = `Head Rice: ${r.head_rice_pct}% (${r.broken_count} broken)`;
+
+      const calMode = r.calibration_mode === 'biological_auto' ? 'Auto Scale' : 'Ruler Scale';
+      document.getElementById('speedBadge').textContent =
+        `${r.grain_count} grains · ${(r.latency_ms / 1000).toFixed(2)}s (${calMode}: ${r.px_per_mm} px/mm)`;
+      document.getElementById('avgDimBadge').textContent =
+        `Mean: ${r.avg_length_mm} × ${r.avg_width_mm} mm`;
+
+      // Tray Toolbar & Interactive Stage
+      document.getElementById('trayToolbar').style.display = 'flex';
+      document.getElementById('viewBtnMask').classList.add('active');
+      document.getElementById('viewBtnOrig').classList.remove('active');
+      document.querySelectorAll('#spotlightGroup .seg-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+      document.getElementById('spotBtnAdult').textContent = `Mixed (${r.adulterant_count})`;
+      document.getElementById('spotBtnBrk').textContent = `Broken (${r.broken_count})`;
+
+      document.getElementById('trayWrap').innerHTML = `
+        <div class="tray-stage" id="trayStage">
+          <img id="trayImg" src="${r.annotated_image_b64}" alt="Annotated Tray"
+               onclick="handleTrayClick(event)"
+               onmousemove="handleTrayHover(event)"
+               onmouseleave="hideTrayHover()" />
+          <svg class="tray-svg" id="traySvg" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
+          <div class="hover-tip" id="hoverTip"></div>
+        </div>`;
+
+      // Composition Table
+      const brows = (r.variety_breakdown || []).map(b => {
+        const barCol = b.is_primary ? '#2d6a4f' : '#b91c1c';
+        const roleTxt = b.is_primary ? (langMode === 'en' ? 'Primary' : 'အဓိကဆန်') : (langMode === 'en' ? 'Foreign' : 'ရောနှော');
+        return `
+          <tr>
+            <td><strong>${b.variety_mm}</strong> <small style="color:var(--ink-muted);">(${b.variety_en} · ${roleTxt})</small></td>
+            <td>${b.count}</td>
+            <td><span class="mini-bar"><i style="width:${Math.max(3, b.count_pct)}%; background:${barCol};"></i></span>${b.count_pct}%</td>
+            <td>${b.weight_pct}%</td>
+          </tr>`;
+      }).join('');
+      document.getElementById('breakdownWrap').innerHTML = `
+        <table class="comp-table">
+          <thead><tr><th>Variety</th><th>Count</th><th>Count %</th><th>Weight %</th></tr></thead>
+          <tbody>${brows}</tbody>
+        </table>`;
+
+      renderLengthHistogram(r);
+      document.getElementById('summaryMmBox').textContent = r.summary_mm;
+      recalcEconomicsLive();
+
+      const bCols = { critical: '#b91c1c', high: '#b45309', warn: '#b45309', good: '#1b4332', info: '#334155' };
+      document.getElementById('diagnosticsBox').innerHTML = (r.diagnostics || []).map(d => {
+        const c = bCols[d.severity] || '#334155';
+        return `
+          <div class="advice-item" style="border-left: 3.5px solid ${c};">
+            <strong style="color:${c}; display:block; margin-bottom:2px;">${d.title_mm}</strong>
+            <span style="color:var(--ink-secondary);">${d.detail_mm}</span>
+          </div>`;
+      }).join('');
+
+      document.getElementById('gradcamGrid').innerHTML = (r.gradcam_cards || []).map(c => `
+        <div class="cam-tile" onclick="inspectSingleGrain(${c.grain_id})">
+          <img src="${c.pair_b64}" alt="Grad-CAM" />
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.77rem;">
+            <strong>#${c.grain_id} ${c.variety_mm}</strong>
+            <span class="badge ${c.status}">${sl[c.status] || c.status}</span>
+          </div>
+          <div style="font-size:0.72rem; color:var(--ink-muted); margin-top:2px;">
+            ${c.length_mm} &times; ${c.width_mm} mm · ~${c.weight_mg} mg (${c.confidence}%)
+          </div>
+        </div>`).join('');
+
+      renderGrainTable();
+      const firstPick = (r.grains || []).find(g => g.is_adulterant) || (r.grains || []).find(g => g.is_broken) || (r.grains || [])[0];
+      if (firstPick) inspectSingleGrain(firstPick.grain_id);
+    }
+
+    function findGrainAtCursor(ev) {
+      if (!currentResult || !currentResult.grains) return null;
+      const rect = ev.currentTarget.getBoundingClientRect();
+      const nx = (ev.clientX - rect.left) / rect.width;
+      const ny = (ev.clientY - rect.top) / rect.height;
+
+      let best = null, bestDist = 999;
+      for (const g of currentResult.grains) {
+        const [bx, by, bw, bh] = g.norm_bbox;
+        const inside = (nx >= bx - 0.006 && nx <= bx + bw + 0.006 && ny >= by - 0.006 && ny <= by + bh + 0.006);
+        const d = Math.hypot(nx - (bx + bw / 2), ny - (by + bh / 2));
+        if (inside && d < bestDist) { best = g; bestDist = d; }
+      }
+      return best;
+    }
+
+    function handleTrayHover(ev) {
+      const tip = document.getElementById('hoverTip');
+      if (!tip) return;
+      const g = findGrainAtCursor(ev);
+      if (!g) { tip.style.display = 'none'; return; }
+      const rect = ev.currentTarget.getBoundingClientRect();
+      const x = ev.clientX - rect.left;
+      const y = ev.clientY - rect.top;
+      const sl = STATUS_LABELS[langMode];
+      tip.innerHTML = `<strong>#${g.grain_id} ${g.variety_mm}</strong> (${g.confidence}%)<br/>${g.length_mm}&times;${g.width_mm} mm · ${sl[g.status]}`;
+      tip.style.display = 'block';
+      tip.style.left = `${Math.min(rect.width - 165, Math.max(6, x + 12))}px`;
+      tip.style.top = `${Math.max(6, y - 44)}px`;
+    }
+
+    function hideTrayHover() {
+      const tip = document.getElementById('hoverTip');
+      if (tip) tip.style.display = 'none';
+    }
+
+    function handleTrayClick(ev) {
+      const g = findGrainAtCursor(ev);
+      if (g) inspectSingleGrain(g.grain_id);
+    }
+
+    async function inspectSingleGrain(grainId) {
+      if (!currentResult) return;
+      const rec = (currentResult.grains || []).find(g => g.grain_id === grainId);
+      if (!rec) return;
+
+      selectedGrainId = grainId;
+      renderSvgOverlay();
+      renderGrainTable();
+
+      const sl = STATUS_LABELS[langMode];
+      document.getElementById('microGrainBadge').textContent = `#${grainId} · ${sl[rec.status] || rec.status}`;
+      const mc = document.getElementById('microContent');
+      mc.textContent = `Loading grain #${grainId}...`;
+
+      try {
+        const res = await fetch(`/api/grain_detail/${encodeURIComponent(currentResult.inspection_id)}/${grainId}`);
+        const data = await res.json();
+        const g = data.grain;
+        const topList = (g.top3 || []).map(t => `${t.mm} (${t.prob}%)`).join(' · ');
+
+        mc.innerHTML = `
+          <div class="grain-detail-grid">
+            <img src="${data.gradcam_pair_b64}" alt="Grain Detail" onclick="zoomSrc(this.src)" title="Click to enlarge [Dual-View Crop | Grad-CAM]" />
+            <div class="kv-list">
+              <div>Variety: <strong>${g.variety_mm} (${g.variety_en})</strong></div>
+              <div>Dimensions: <strong>${g.length_mm} &times; ${g.width_mm} mm</strong> (${g.area_mm2} mm&sup2;)</div>
+              <div>Mass &amp; Integrity: <strong>~${g.weight_mg} mg</strong> · <strong>${g.is_broken ? 'Broken (<75%)' : 'Whole Kernel'}</strong></div>
+              <div>Chalkiness: <strong>${g.chalk_pct}%</strong> · Striation: <strong>${g.striation_idx}</strong></div>
+              <div style="margin-top:4px; padding-top:4px; border-top:1px solid var(--border); font-size:0.75rem;">
+                Top-3: ${topList}
+              </div>
+            </div>
+          </div>`;
+      } catch (e) { mc.textContent = 'Error loading grain detail: ' + e; }
+    }
+
+    function setGrainFilter(flt, btn) {
+      currentFilter = flt;
+      document.querySelectorAll('[data-tflt]').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderGrainTable();
+    }
+
+    function renderGrainTable() {
+      const tb = document.getElementById('grainTableBody');
+      if (!currentResult || !currentResult.grains) return;
+      const sl = STATUS_LABELS[langMode];
+      const rows = currentResult.grains.filter(g => {
+        if (currentFilter === 'adulterant') return g.is_adulterant;
+        if (currentFilter === 'broken') return g.is_broken;
+        return true;
+      });
+      if (!rows.length) {
+        tb.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--ink-muted); padding:14px;">No matching kernels in this filter.</td></tr>`;
+        return;
+      }
+      tb.innerHTML = rows.map(g => `
+        <tr class="clickable ${g.grain_id === selectedGrainId ? 'selected-row' : ''}" onclick="inspectSingleGrain(${g.grain_id})">
+          <td><strong>#${g.grain_id}</strong></td>
+          <td>${g.variety_mm} <small style="color:var(--ink-muted);">(${g.variety_en})</small></td>
+          <td>${g.confidence}%</td>
+          <td><span class="badge ${g.status}">${sl[g.status] || g.status}</span></td>
+          <td>${g.length_mm} &times; ${g.width_mm} mm</td>
+          <td>${g.area_mm2} mm&sup2;</td>
+          <td>${g.weight_mg} mg</td>
+          <td>${g.chalk_pct}%</td>
+        </tr>`).join('');
+    }
+
+    // Spacebar hold shortcut to peek Original raw photo vs AI Mask!
+    document.addEventListener('keydown', e => {
+      if (e.code === 'Space' && currentResult && document.activeElement.tagName !== 'INPUT') {
+        e.preventDefault();
+        setPhotoViewMode('orig');
+      }
+    });
+    document.addEventListener('keyup', e => {
+      if (e.code === 'Space' && currentResult && document.activeElement.tagName !== 'INPUT') {
+        setPhotoViewMode('mask');
+      }
+    });
+
+    function zoomCurrentTray() {
+      const img = document.getElementById('trayImg');
+      if (img && img.src) zoomSrc(img.src);
+    }
+    function zoomSrc(src) {
+      document.getElementById('modalImg').src = src;
+      document.getElementById('imgModal').classList.add('open');
+    }
+    function openConfusionMatrix() { zoomSrc('/api/confusion_matrix?t=' + Date.now()); }
+    function downloadCertificate() {
+      if (currentResult) window.open(`/api/certificate/${encodeURIComponent(currentResult.inspection_id)}`, '_blank');
+    }
+    function downloadCsv() {
+      if (currentResult) window.open(`/api/export_csv/${encodeURIComponent(currentResult.inspection_id)}`, '_blank');
+    }
+
+    const dz = document.getElementById('dropzone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault(); dz.classList.remove('drag');
+      if (e.dataTransfer.files.length) uploadFile(e.dataTransfer.files[0]);
+    });
+    document.getElementById('fileInput').addEventListener('change', e => {
+      if (e.target.files.length) uploadFile(e.target.files[0]);
+    });
+
+    async function openWebcamModal() {
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 } } });
+        document.getElementById('camVideo').srcObject = camStream;
+        document.getElementById('camModal').classList.add('open');
+      } catch (e) { alert('Camera not accessible: ' + e.message); }
+    }
+    function closeWebcamModal() {
+      if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+      document.getElementById('camModal').classList.remove('open');
+    }
+    function captureWebcamFrame() {
+      const video = document.getElementById('camVideo');
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth || 1280;
+      canvas.height = video.videoHeight || 720;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      closeWebcamModal();
+      canvas.toBlob(blob => uploadFile(new File([blob], 'live_capture.jpg', { type: 'image/jpeg' })), 'image/jpeg', 0.95);
+    }
+
+    initMeta();
+  </script>
+</body>
+</html>

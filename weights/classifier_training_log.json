@@ -1,0 +1,185 @@
+{
+  "best_val_macro_f1": 0.9189,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.6274,
+      "train_acc": 0.6922,
+      "val_loss": 0.6177,
+      "val_acc": 0.8333,
+      "val_macro_f1": 0.8302,
+      "val_broken_f1": 0.8442,
+      "sec": 66.2
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.2275,
+      "train_acc": 0.8247,
+      "val_loss": 0.6121,
+      "val_acc": 0.8351,
+      "val_macro_f1": 0.8353,
+      "val_broken_f1": 0.8468,
+      "sec": 57.0
+    },
+    {
+      "epoch": 3,
+      "train_loss": 1.1242,
+      "train_acc": 0.8571,
+      "val_loss": 0.5113,
+      "val_acc": 0.8877,
+      "val_macro_f1": 0.8862,
+      "val_broken_f1": 0.8644,
+      "sec": 57.1
+    },
+    {
+      "epoch": 4,
+      "train_loss": 1.0555,
+      "train_acc": 0.8798,
+      "val_loss": 0.5053,
+      "val_acc": 0.8924,
+      "val_macro_f1": 0.8907,
+      "val_broken_f1": 0.8637,
+      "sec": 57.1
+    },
+    {
+      "epoch": 5,
+      "train_loss": 1.0052,
+      "train_acc": 0.8973,
+      "val_loss": 0.5347,
+      "val_acc": 0.883,
+      "val_macro_f1": 0.8822,
+      "val_broken_f1": 0.8545,
+      "sec": 57.1
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.9725,
+      "train_acc": 0.9067,
+      "val_loss": 0.5129,
+      "val_acc": 0.8859,
+      "val_macro_f1": 0.885,
+      "val_broken_f1": 0.8813,
+      "sec": 56.9
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.9261,
+      "train_acc": 0.9221,
+      "val_loss": 0.5164,
+      "val_acc": 0.8852,
+      "val_macro_f1": 0.8855,
+      "val_broken_f1": 0.8713,
+      "sec": 56.8
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.8938,
+      "train_acc": 0.9308,
+      "val_loss": 0.4937,
+      "val_acc": 0.8963,
+      "val_macro_f1": 0.8957,
+      "val_broken_f1": 0.8762,
+      "sec": 57.2
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.8451,
+      "train_acc": 0.9459,
+      "val_loss": 0.5293,
+      "val_acc": 0.8866,
+      "val_macro_f1": 0.8859,
+      "val_broken_f1": 0.8809,
+      "sec": 57.1
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.8207,
+      "train_acc": 0.9534,
+      "val_loss": 0.4871,
+      "val_acc": 0.91,
+      "val_macro_f1": 0.9098,
+      "val_broken_f1": 0.8908,
+      "sec": 57.0
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.7833,
+      "train_acc": 0.9645,
+      "val_loss": 0.496,
+      "val_acc": 0.9021,
+      "val_macro_f1": 0.9015,
+      "val_broken_f1": 0.9016,
+      "sec": 56.6
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.7684,
+      "train_acc": 0.9693,
+      "val_loss": 0.4954,
+      "val_acc": 0.9082,
+      "val_macro_f1": 0.9079,
+      "val_broken_f1": 0.8938,
+      "sec": 56.9
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.7469,
+      "train_acc": 0.9755,
+      "val_loss": 0.4871,
+      "val_acc": 0.9147,
+      "val_macro_f1": 0.9142,
+      "val_broken_f1": 0.9063,
+      "sec": 56.8
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.7377,
+      "train_acc": 0.9777,
+      "val_loss": 0.5035,
+      "val_acc": 0.9075,
+      "val_macro_f1": 0.9072,
+      "val_broken_f1": 0.8997,
+      "sec": 56.6
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.7236,
+      "train_acc": 0.9812,
+      "val_loss": 0.4954,
+      "val_acc": 0.9089,
+      "val_macro_f1": 0.9085,
+      "val_broken_f1": 0.8923,
+      "sec": 56.0
+    },
+    {
+      "epoch": 16,
+      "train_loss": 0.713,
+      "train_acc": 0.9838,
+      "val_loss": 0.5011,
+      "val_acc": 0.9089,
+      "val_macro_f1": 0.9085,
+      "val_broken_f1": 0.8964,
+      "sec": 55.6
+    },
+    {
+      "epoch": 17,
+      "train_loss": 0.7124,
+      "train_acc": 0.9846,
+      "val_loss": 0.4867,
+      "val_acc": 0.9147,
+      "val_macro_f1": 0.9147,
+      "val_broken_f1": 0.8983,
+      "sec": 55.7
+    },
+    {
+      "epoch": 18,
+      "train_loss": 0.7067,
+      "train_acc": 0.9856,
+      "val_loss": 0.4805,
+      "val_acc": 0.9194,
+      "val_macro_f1": 0.9189,
+      "val_broken_f1": 0.9018,
+      "sec": 55.7
+    }
+  ]
+}
