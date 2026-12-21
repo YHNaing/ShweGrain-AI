@@ -213,7 +213,8 @@ def main() -> None:
                 grains, meta = extract_grains(img_bgr)
                 for g in grains:
                     defect_grains_added += 1
-                    patch_name = f"def_{def_type}_{img_path.stem}_g{g.grain_id:03d}.jpg"
+                    safe_stem = img_path.stem if img_path.stem.isascii() else f"{matched_slug}_{f_idx}"
+                    patch_name = f"def_{def_type}_{safe_stem}_g{g.grain_id:03d}.jpg"
                     patch_rel = Path(split) / f"defect_{def_type}" / patch_name
                     cv2.imwrite(str(cls_root / patch_rel), g.patch_bgr, [cv2.IMWRITE_JPEG_QUALITY, 95])
 

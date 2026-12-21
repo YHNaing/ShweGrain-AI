@@ -42,6 +42,7 @@ from src.grain_extractor import (
     extract_grains,
 )
 from src.models import ShweGrainNet, compute_gradcam_overlay
+from src.mrf_spec import classify_mrf_kernel_size, evaluate_mrf_compliance
 
 IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
@@ -60,6 +61,14 @@ def flip_dual_tensor(x: torch.Tensor) -> torch.Tensor:
     xf[:, :, :, :111] = torch.flip(x[:, :, :, :111], dims=[3])
     xf[:, :, :, 113:] = torch.flip(x[:, :, :, 113:], dims=[3])
     return xf
+
+
+def _tta_views_dual(x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """4x Dual-Panel TTA preserving [Left=Full | Right=Macro] layout."""
+    xh = flip_dual_tensor(x)
+    xv = torch.flip(x, dims=[2])
+    xhv = torch.flip(xh, dims=[2])
+    return x, xh, xv, xhv
 
 
 class ShweGrainInspector:
@@ -156,36 +165,47 @@ class ShweGrainInspector:
     ) -> tuple[np.ndarray, np.ndarray]:
         x0 = torch.from_numpy(xs_chunk).to(self.dev0)
         m0 = torch.from_numpy(ms_chunk).to(self.dev0)
-        x0_f = flip_dual_tensor(x0)
+        v0_list = _tta_views_dual(x0)
 
         with torch.no_grad():
+            p_cnn = torch.zeros((x0.size(0), len(self.slugs)), device=self.dev0, dtype=torch.float32)
+            b_cnn = torch.zeros((x0.size(0),), device=self.dev0, dtype=torch.float32)
             if self.dev0.type == "cuda":
                 with torch.amp.autocast("cuda", dtype=torch.float16):
-                    o1 = self.model_cnn(x0, m0)
-                    o2 = self.model_cnn(x0_f, m0)
+                    for xv in v0_list:
+                        o = self.model_cnn(xv, m0)
+                        p_cnn += torch.softmax(o["variety_logits"].float(), dim=1)
+                        b_cnn += torch.sigmoid(o["broken_logit"].float())
             else:
-                o1 = self.model_cnn(x0, m0)
-                o2 = self.model_cnn(x0_f, m0)
-
-            p_cnn = 0.5 * (torch.softmax(o1["variety_logits"].float(), dim=1) + torch.softmax(o2["variety_logits"].float(), dim=1))
-            b_cnn = 0.5 * (torch.sigmoid(o1["broken_logit"].float()) + torch.sigmoid(o2["broken_logit"].float()))
+                for xv in v0_list:
+                    o = self.model_cnn(xv, m0)
+                    p_cnn += torch.softmax(o["variety_logits"].float(), dim=1)
+                    b_cnn += torch.sigmoid(o["broken_logit"].float())
+            p_cnn *= 0.25
+            b_cnn *= 0.25
 
             if self.model_vit is not None:
                 x1 = x0.to(self.dev1)
                 m1 = m0.to(self.dev1)
-                x1_f = x0_f.to(self.dev1)
+                v1_list = _tta_views_dual(x1)
+                p_vit = torch.zeros((x1.size(0), len(self.slugs)), device=self.dev1, dtype=torch.float32)
+                b_vit = torch.zeros((x1.size(0),), device=self.dev1, dtype=torch.float32)
                 if self.dev1.type == "cuda":
                     with torch.amp.autocast("cuda", dtype=torch.float16):
-                        v1 = self.model_vit(x1, m1)
-                        v2 = self.model_vit(x1_f, m1)
+                        for xv in v1_list:
+                            v = self.model_vit(xv, m1)
+                            p_vit += torch.softmax(v["variety_logits"].float(), dim=1)
+                            b_vit += torch.sigmoid(v["broken_logit"].float())
                 else:
-                    v1 = self.model_vit(x1, m1)
-                    v2 = self.model_vit(x1_f, m1)
-                p_vit = 0.5 * (torch.softmax(v1["variety_logits"].float(), dim=1) + torch.softmax(v2["variety_logits"].float(), dim=1))
-                b_vit = 0.5 * (torch.sigmoid(v1["broken_logit"].float()) + torch.sigmoid(v2["broken_logit"].float()))
+                    for xv in v1_list:
+                        v = self.model_vit(xv, m1)
+                        p_vit += torch.softmax(v["variety_logits"].float(), dim=1)
+                        b_vit += torch.sigmoid(v["broken_logit"].float())
+                p_vit *= 0.25
+                b_vit *= 0.25
 
-                p_ens = (0.53 * p_cnn.cpu() + 0.47 * p_vit.cpu()).numpy()
-                b_ens = (0.54 * b_cnn.cpu() + 0.46 * b_vit.cpu()).numpy()
+                p_ens = (0.52 * p_cnn.cpu() + 0.48 * p_vit.cpu()).numpy()
+                b_ens = (0.53 * b_cnn.cpu() + 0.47 * b_vit.cpu()).numpy()
             else:
                 p_ens = p_cnn.cpu().numpy()
                 b_ens = b_cnn.cpu().numpy()
@@ -317,8 +337,15 @@ class ShweGrainInspector:
         total_mass_mg = 0.0
         broken_count = 0
         broken_mass_mg = 0.0
+        small_whole_count = 0
+        small_whole_mass_mg = 0.0
         chalky_count = 0
+        yellow_count = 0
+        red_streaked_count = 0
+        damaged_count = 0
         discolored_count = 0
+        size_counts = {"head": 0, "big_broken": 0, "broken_23": 0, "small_broken": 0}
+        whole_primary_lengths: List[float] = []
 
         for i, g in enumerate(grains):
             v_idx = int(pred_indices[i])
@@ -328,22 +355,51 @@ class ShweGrainInspector:
             v_ref_len = float(self.varieties_meta[v_slug]["ref_whole_length_mm"])
             v_ref_area = float(self.varieties_meta[v_slug]["ref_whole_area_mm2"])
 
-            # ISO 7301 length (<75%) + area loss (<73% of whole kernel area catches diagonal/longitudinal fractures!)
-            iso_short_pred = (g.length_mm < 0.765 * v_ref_len) or (g.area_mm2 < 0.73 * v_ref_area)
-            iso_short_prim = (g.length_mm < 0.765 * primary_ref_len) or (g.area_mm2 < 0.73 * primary_ref_area)
-            neural_brk = float(brk_probs[i]) >= 0.45
-            big_fracture = (g.length_mm < 0.84 * v_ref_len) and (
-                float(brk_probs[i]) >= 0.28 or g.tip_asymmetry >= 0.23 or g.area_mm2 < 0.78 * v_ref_area
-            )
-            is_broken = bool(iso_short_pred or (neural_brk and g.length_mm < 0.83 * v_ref_len) or big_fracture)
+            # Separate TRUE fractured BROKEN kernels from:
+            #   (a) naturally SMALL/MINI intact whole kernels (smooth rounded ends)
+            #   (b) contact/touching grains whose flat edge came strictly from the Voronoi neighbor-separation seam!
+            len_ratio = g.length_mm / max(1.0, v_ref_len)
+            area_ratio = g.area_mm2 / max(1.0, v_ref_area)
+            tb = float(g.features["tip_sharpness_bot"])
+            ta = float(g.features["tip_asymmetry"])
+            sol = float(g.features["solidity"])
+            bp = float(brk_probs[i])
+            was_split = bool(getattr(g, "was_split", False))
 
-            if is_broken and v_slug != primary_slug and iso_short_prim:
+            if was_split:
+                # Contact-separated grain: ignore flat Voronoi seam / slight notch (tb, ta, sol)!
+                # Flag as broken ONLY if clearly a short fragment (< 0.65 length) AND genuinely small area!
+                is_broken = bool((len_ratio < 0.65) and (area_ratio < 0.68))
+                is_small_whole = bool((not is_broken) and (0.65 <= len_ratio < 0.77) and (area_ratio < 0.78))
+            else:
+                has_fracture_cut = (
+                    (tb >= 0.76)
+                    or (ta >= 0.25)
+                    or (sol < 0.84)
+                    or (len_ratio < 0.62)
+                    or (bp >= 0.90 and len_ratio < 0.76 and (tb >= 0.72 or ta >= 0.20))
+                )
+                is_short_candidate = (len_ratio < 0.78) or (area_ratio < 0.70 and len_ratio < 0.84) or (bp >= 0.52 and len_ratio < 0.83)
+                is_broken = bool(is_short_candidate and has_fracture_cut)
+                is_small_whole = bool(is_short_candidate and not is_broken)
+
+            if (is_broken or is_small_whole) and v_slug != primary_slug and (g.length_mm < 0.78 * primary_ref_len):
                 prim_prob = float(probs[i, primary_idx])
                 prim_ref_wid = float(self.varieties_meta[primary_slug]["ref_whole_width_mm"])
                 if prim_prob >= 0.20 and abs(g.width_mm - prim_ref_wid) <= 0.45:
                     v_idx = primary_idx
                     v_slug = primary_slug
                     v_conf = prim_prob
+                    v_ref_len = primary_ref_len
+
+            # Intact mini/small whole kernels and non-broken contact grains stay counted as 'head' in MRF compliance!
+            if is_small_whole or (was_split and not is_broken):
+                mrf_size = "head"
+            else:
+                mrf_size = classify_mrf_kernel_size(g.length_mm, v_ref_len, neural_broken=(bp >= 0.52 and not was_split))
+            size_counts[mrf_size] += 1
+            if mrf_size == "head" and v_slug == primary_slug and not is_broken and not is_small_whole:
+                whole_primary_lengths.append(g.length_mm)
 
             # Calibrated physical kernel weight in milligrams (mg): ellipsoid volume * starch density (~0.76)
             weight_mg = float(max(1.2, g.area_mm2 * g.width_mm * 0.76))
@@ -354,12 +410,30 @@ class ShweGrainInspector:
             if is_broken:
                 broken_count += 1
                 broken_mass_mg += weight_mg
+            elif is_small_whole:
+                small_whole_count += 1
+                small_whole_mass_mg += weight_mg
 
-            is_chalky = bool(v_slug != "glutinous_sticky" and g.chalk_ratio >= 0.42)
+            # Official MRF visual defect classifications (thresholds grounded in sound-white-rice CIE-LAB 99.9th percentiles)
+            is_chalky = bool(v_slug != "glutinous_sticky" and g.chalk_ratio >= 0.50)
             if is_chalky:
                 chalky_count += 1
 
-            is_discolored = bool(g.mean_b >= 144.5)
+            is_yellow = bool(g.mean_b >= 141.5)
+            if is_yellow:
+                yellow_count += 1
+
+            is_red_streaked = bool(g.features["mean_a"] >= 131.5)
+            if is_red_streaked:
+                red_streaked_count += 1
+
+            is_damaged = bool(
+                g.features["p10_l"] < 175.0 or g.features["std_b"] >= 6.8 or g.features["mean_l"] < 192.0
+            )
+            if is_damaged:
+                damaged_count += 1
+
+            is_discolored = bool(is_yellow or is_red_streaked or is_damaged)
             if is_discolored:
                 discolored_count += 1
 
@@ -367,7 +441,11 @@ class ShweGrainInspector:
             status = (
                 "adulterant"
                 if is_adulterant
-                else ("broken" if is_broken else ("discolored" if is_discolored else "pure_whole"))
+                else (
+                    "broken"
+                    if is_broken
+                    else ("small_whole" if is_small_whole else ("discolored" if is_discolored else "pure_whole"))
+                )
             )
 
             # Top-3 variety probabilities for interactive microscope popup
@@ -394,8 +472,13 @@ class ShweGrainInspector:
                     "confidence": round(v_conf * 100.0, 1),
                     "broken_prob": round(float(brk_probs[i]) * 100.0, 1),
                     "is_broken": is_broken,
+                    "is_small_whole": is_small_whole,
+                    "mrf_size": mrf_size,
                     "is_adulterant": is_adulterant,
                     "is_chalky": is_chalky,
+                    "is_yellow": is_yellow,
+                    "is_red_streaked": is_red_streaked,
+                    "is_damaged": is_damaged,
                     "is_discolored": is_discolored,
                     "status": status,
                     "length_mm": round(g.length_mm, 2),
@@ -422,7 +505,11 @@ class ShweGrainInspector:
                 rec["status"] = (
                     "adulterant"
                     if rec["is_adulterant"]
-                    else ("broken" if rec["is_broken"] else ("discolored" if rec["is_discolored"] else "pure_whole"))
+                    else (
+                        "broken"
+                        if rec["is_broken"]
+                        else ("small_whole" if rec.get("is_small_whole") else ("discolored" if rec["is_discolored"] else "pure_whole"))
+                    )
                 )
 
         pure_count = variety_counts[primary_slug]
@@ -434,9 +521,26 @@ class ShweGrainInspector:
 
         broken_count_pct = round(100.0 * broken_count / n, 2)
         broken_weight_pct = round(100.0 * broken_mass_mg / max(1e-5, total_mass_mg), 2)
+        small_whole_pct = round(100.0 * small_whole_count / n, 2)
         head_rice_pct = round(100.0 - broken_count_pct, 2)
         chalky_pct = round(100.0 * chalky_count / n, 2)
+        yellow_pct = round(100.0 * yellow_count / n, 2)
+        red_streaked_pct = round(100.0 * red_streaked_count / n, 2)
+        damaged_pct = round(100.0 * damaged_count / n, 2)
         discolored_pct = round(100.0 * discolored_count / n, 2)
+
+        avg_whole_len = float(np.mean(whole_primary_lengths)) if whole_primary_lengths else primary_ref_len
+        mrf_compliance = evaluate_mrf_compliance(
+            primary_slug=primary_slug,
+            avg_whole_length_mm=avg_whole_len,
+            size_counts=size_counts,
+            total_grains=n,
+            chalky_pct=chalky_pct,
+            yellow_pct=yellow_pct,
+            damaged_pct=damaged_pct,
+            red_streaked_pct=red_streaked_pct,
+            foreign_var_pct=adulteration_count_pct,
+        )
 
         # Economic Valuation & Adulteration Financial Fraud Calculator (MMK per 108-lb Bag)
         claimed_price = float(prices.get(primary_slug, 130000))
@@ -561,17 +665,29 @@ class ShweGrainInspector:
                 "detail_mm": f"ဆန်ကွဲနှုန်း {broken_count_pct:.1f}% သည် ပို့ကုန် 10%–15% Broken စံနှုန်းအတွင်း ရှိပါသည်။ Special 5% အဆင့်ရရန် Length Grader ထပ်မံဖြတ်သန်းနိုင်ပါသည်။",
             })
 
-        if chalky_pct > 18.0:
+        if chalky_pct > 6.0 and primary_slug not in ("glutinous_sticky", "shwebo_pawsan"):
             diagnostics.append({
                 "severity": "info",
-                "title_mm": "ဗိုက်ဖြူစေ့ ပါဝင်မှု သတိပြုရန် (High Chalkiness Notice)",
-                "detail_mm": f"ဗိုက်ဖြူစေ့ {chalky_pct:.1f}% တွေ့ရှိရသဖြင့် ကြိတ်ခွဲချိန် အက်ကွဲလွယ်နိုင်ပါသည်။ Polishing ဖိအား လျှော့ချကြိတ်ခွဲသင့်ပါသည်။",
+                "title_mm": f"ဗိုက်ဖြူစေ့ MRF စံနှုန်းထက် ကျော်လွန်နေခြင်း (Chalky {chalky_pct:.1f}% > 6.0% Max)",
+                "detail_mm": "MRF ပို့ကုန်စံနှုန်း (5%–15% Broken) တွင် ဗိုက်ဖြူစေ့ 6.0% Max (25% Grade တွင် 8.0%) သာ ခွင့်ပြုထားပါသည်။ Polishing ဖိအား လျှော့ချကြိတ်ခွဲသင့်ပါသည်။",
             })
-        if discolored_pct > 2.5:
+        if yellow_pct > 0.5:
             diagnostics.append({
                 "severity": "warn",
-                "title_mm": "အပူလောင်/အရောင်ပျက်စေ့ သတိပေးချက် (Moisture & Heat Damage)",
-                "detail_mm": f"အရောင်ပျက်စေ့ {discolored_pct:.1f}% တွေ့ရသဖြင့် သိုလှောင်ရုံ လေဝင်လေထွက်နှင့် အစိုဓာတ် စစ်ဆေးသင့်ပါသည်။",
+                "title_mm": f"အဝါစေ့ MRF စံနှုန်းထက် များနေခြင်း (Yellow {yellow_pct:.1f}% > 0.5% Max)",
+                "detail_mm": "MRF အထူးတန်းတွင် အဝါစေ့ 0.5% Max သာ ခွင့်ပြုထားပါသည်။ Color Sortexer စက် ဖြတ်သန်းရန်နှင့် အစိုဓာတ် 14.0% အောက် ထိန်းရန် အကြံပြုပါသည်။",
+            })
+        if red_streaked_pct > 2.0:
+            diagnostics.append({
+                "severity": "warn",
+                "title_mm": f"အနီစေ့/အနီစင်းပါစေ့ သတိပေးချက် (Red/Streaked {red_streaked_pct:.1f}% > 2.0% Max)",
+                "detail_mm": "MRF စံနှုန်း (2.0% Max for 5%–10% Grade) ထက် ကျော်လွန်နေသဖြင့် Whitener အဆင့် ပိုမိုတိုက်ချွတ်ရန် သို့မဟုတ် Sortex လုပ်ရန် အကြံပြုပါသည်။",
+            })
+        if damaged_pct > 2.0:
+            diagnostics.append({
+                "severity": "warn",
+                "title_mm": f"ပျက်စီး/အရောင်ပျက်စေ့ သတိပေးချက် (Damaged {damaged_pct:.1f}% > 2.0% Max)",
+                "detail_mm": "MRF စံနှုန်း (2.0% Max) ထက် ကျော်လွန်နေသဖြင့် သိုလှောင်ရုံ လေဝင်လေထွက်၊ ပိုးမွှားနှင့် အစိုဓာတ် စစ်ဆေးသင့်ပါသည်။",
             })
 
         # Measure pure AI & CV latency BEFORE optional Grad-CAM gallery rendering
@@ -617,14 +733,25 @@ class ShweGrainInspector:
             "broken_count": broken_count,
             "broken_count_pct": broken_count_pct,
             "broken_weight_pct": broken_weight_pct,
+            "small_whole_count": small_whole_count,
+            "small_whole_pct": small_whole_pct,
             "chalky_count": chalky_count,
             "chalky_pct": chalky_pct,
+            "yellow_count": yellow_count,
+            "yellow_pct": yellow_pct,
+            "red_streaked_count": red_streaked_count,
+            "red_streaked_pct": red_streaked_pct,
+            "damaged_count": damaged_count,
+            "damaged_pct": damaged_pct,
             "discolored_count": discolored_count,
             "discolored_pct": discolored_pct,
             "avg_length_mm": avg_len,
             "avg_width_mm": avg_wid,
+            "avg_whole_length_mm": round(avg_whole_len, 2),
             "broken_cutoff_mm": round(0.765 * primary_ref_len, 2),
+            "broken_23_cutoff_mm": round((2.0 / 3.0) * primary_ref_len, 2),
             "ref_whole_length_mm": round(primary_ref_len, 2),
+            "mrf_compliance": mrf_compliance,
             "grade_tier": grade_tier,
             "grade_en": grade_en,
             "grade_mm": grade_mm,
@@ -652,6 +779,7 @@ class ShweGrainInspector:
 
         palette = {
             "pure_whole": (110, 225, 45),
+            "small_whole": (235, 160, 40),
             "adulterant": (60, 45, 250),
             "broken": (20, 195, 255),
             "discolored": (30, 125, 255),
@@ -667,13 +795,17 @@ class ShweGrainInspector:
         for g, rec in zip(grains, records):
             cnt = (g.contour.astype(np.float32) * scale).astype(np.int32)
             color = palette.get(rec["status"], (110, 225, 45))
-            thick = 3 if rec["status"] in ("adulterant", "broken") else 2
+            thick = 3 if rec["status"] in ("adulterant", "broken", "small_whole") else 2
             cv2.drawContours(vis, [cnt], -1, color, thickness=thick, lineType=cv2.LINE_AA)
 
             cx = int(g.centroid[0] * scale)
             cy = int(g.centroid[1] * scale)
-            if rec["status"] in ("adulterant", "broken"):
-                tag = f"!{rec['variety_en'].split()[0]}" if rec["status"] == "adulterant" else f"BRK {rec['length_mm']:.1f}mm"
+            if rec["status"] in ("adulterant", "broken", "small_whole"):
+                tag = (
+                    f"!{rec['variety_en'].split()[0]}"
+                    if rec["status"] == "adulterant"
+                    else (f"MINI {rec['length_mm']:.1f}mm" if rec["status"] == "small_whole" else f"BRK {rec['length_mm']:.1f}mm")
+                )
                 cv2.putText(vis, tag, (max(4, cx - 28), max(16, cy - 6)), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (0, 0, 0), 3, cv2.LINE_AA)
                 cv2.putText(vis, tag, (max(4, cx - 28), max(16, cy - 6)), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (255, 255, 255), 1, cv2.LINE_AA)
 
@@ -732,13 +864,16 @@ def generate_grains_csv(result: Dict[str, Any]) -> str:
     writer = csv.writer(buf)
     writer.writerow([
         "Grain_ID", "Variety_MM", "Variety_EN", "Confidence_%", "Status",
-        "Is_Broken", "Is_Adulterant", "Length_mm", "Width_mm", "Area_mm2",
+        "MRF_Size_Class", "Is_Broken", "Is_Small_Whole", "Is_Adulterant", "Is_Chalky", "Is_Yellow",
+        "Is_Red_Streaked", "Is_Damaged", "Length_mm", "Width_mm", "Area_mm2",
         "Aspect_Ratio", "Est_Weight_mg", "Chalk_%", "Striation_Index",
     ])
     for g in result.get("grains", []):
         writer.writerow([
             g["grain_id"], g["variety_mm"], g["variety_en"], g["confidence"], g["status"],
-            g["is_broken"], g["is_adulterant"], g["length_mm"], g["width_mm"], g["area_mm2"],
+            g.get("mrf_size", ""), g["is_broken"], g.get("is_small_whole", False), g["is_adulterant"], g.get("is_chalky", False),
+            g.get("is_yellow", False), g.get("is_red_streaked", False), g.get("is_damaged", False),
+            g["length_mm"], g["width_mm"], g["area_mm2"],
             g["aspect_ratio"], g["weight_mg"], g["chalk_pct"], g["striation_idx"],
         ])
     return "\ufeff" + buf.getvalue()
@@ -750,104 +885,161 @@ def generate_certificate_pdf(result: Dict[str, Any]) -> bytes:
     c = pdf_canvas.Canvas(buf, pagesize=A4)
     width, height = A4
 
-    # Header
-    c.setFillColor(colors.HexColor("#091120"))
-    c.rect(0, height - 92, width, 92, fill=1, stroke=0)
-    c.setFillColor(colors.HexColor("#10B981"))
-    c.setFont("Helvetica-Bold", 19)
-    c.drawString(36, height - 38, "SHWEGRAIN-AI v2.0 | OFFICIAL GRAIN INSPECTION CERTIFICATE")
-    c.setFillColor(colors.HexColor("#CBD5E1"))
-    c.setFont("Helvetica", 9.5)
-    c.drawString(36, height - 56, f"Architecture: {result.get('ensemble_arch', 'Hybrid CNN-ViT Ensemble')}")
-    c.drawString(36, height - 72, f"Certificate ID: {result['inspection_id']}   |   Date: {result['timestamp']}   |   100% Offline Edge AI")
+    # Header (Clean Paddy-Forest-Green Academic Certificate matching Web Workbench)
+    c.setFillColor(colors.HexColor("#1B4332"))
+    c.rect(0, height - 86, width, 86, fill=1, stroke=0)
+    c.setFillColor(colors.white)
+    c.setFont("Helvetica-Bold", 15.2)
+    c.drawString(36, height - 35, "SHWEGRAIN-AI | MRF-ALIGNED GRAIN INSPECTION CERTIFICATE")
+    c.setFillColor(colors.HexColor("#D8F3DC"))
+    c.setFont("Helvetica", 8.8)
+    c.drawString(36, height - 52, f"Reference Standard: Myanmar Rice Federation (myanmarricefederation.org/rice-specification/)")
+    c.drawString(36, height - 67, f"Certificate ID: {result['inspection_id']}   |   Date: {result['timestamp']}   |   100% Offline Edge AI")
 
     # QR Code
     econ = result.get("economics", {})
+    mrf = result.get("mrf_compliance", {})
+    sf = mrf.get("size_fractions", {})
     qr_payload = (
         f"ID:{result['inspection_id']}|Primary:{result['primary_variety_en']}|"
-        f"Purity:{result['purity_count_pct']}%|Broken:{result['broken_count_pct']}%|"
-        f"FairVal:{econ.get('fair_bag_value_mmk', 0)}MMK|Grade:{result['grade_tier']}"
+        f"Class:{mrf.get('variety_code','')}|Purity:{result['purity_count_pct']}%|"
+        f"MRF_Brk23:{sf.get('broken_23_pct',0)}%|MRF_Rec:{mrf.get('recommended_grade','')}|"
+        f"FairVal:{econ.get('fair_bag_value_mmk', 0)}MMK"
     )
     qr_img = qrcode.make(qr_payload)
     qr_buf = io.BytesIO()
     qr_img.save(qr_buf, format="PNG")
     qr_buf.seek(0)
-    c.drawImage(ImageReader(qr_buf), width - 126, height - 198, width=90, height=90)
+    c.drawImage(ImageReader(qr_buf), width - 110, height - 172, width=74, height=74)
 
     # Verdict Summary
-    y = height - 122
-    c.setFillColor(colors.HexColor("#0F172A"))
-    c.setFont("Helvetica-Bold", 12.5)
-    c.drawString(36, y, f"Primary Variety: {result['primary_variety_en']}   (Sample Mass: ~{result.get('sample_weight_g', 0)} g)")
-    y -= 20
-    verdict_col = colors.HexColor("#DC2626") if result["grade_tier"] in ("ADULTERATED", "SUB_STANDARD") else colors.HexColor("#059669")
+    y = height - 108
+    c.setFillColor(colors.HexColor("#1E293B"))
+    c.setFont("Helvetica-Bold", 11.2)
+    c.drawString(36, y, f"Primary Variety: {result['primary_variety_en']}  [{mrf.get('variety_class_en', '')}]")
+    y -= 15
+    c.setFont("Helvetica", 8.9)
+    c.setFillColor(colors.HexColor("#475569"))
+    c.drawString(36, y, f"Length Class: {mrf.get('length_class_en', '')}  |  Mass: ~{result.get('sample_weight_g', 0)} g  |  {result['grain_count']} Kernels")
+    y -= 16
+    verdict_col = colors.HexColor("#B91C1C") if result["grade_tier"] in ("ADULTERATED", "SUB_STANDARD") else colors.HexColor("#1B4332")
     c.setFillColor(verdict_col)
-    c.setFont("Helvetica-Bold", 11.5)
+    c.setFont("Helvetica-Bold", 9.6)
     c.drawString(36, y, f"Verdict: {result['grade_en']}")
+    y -= 13
+    c.setFont("Helvetica-Bold", 9.2)
+    c.drawString(36, y, f"MRF Recommended Optical Grade: {mrf.get('recommended_grade', 'N/A')}")
 
-    # Metrics Table
-    y -= 28
-    c.setFillColor(colors.HexColor("#0F172A"))
-    c.setFont("Helvetica-Bold", 10.5)
-    c.drawString(36, y, "1. QUANTITATIVE QUALITY & ECONOMIC VALUATION (ISO 7301 / MYANMAR STANDARD)")
-    y -= 7
+    # Section 1: Quantitative Summary
+    y -= 22
+    c.setFillColor(colors.HexColor("#1B4332"))
+    c.setFont("Helvetica-Bold", 9.8)
+    c.drawString(36, y, "1. QUANTITATIVE KERNEL COMPOSITION & ECONOMIC VALUATION")
+    y -= 6
     c.setStrokeColor(colors.HexColor("#CBD5E1"))
     c.line(36, y, width - 36, y)
 
     rows = [
-        ("Kernels Inspected & GPU Speed", f"{result['grain_count']} kernels  |  Core AI Latency: {result['latency_ms']} ms"),
-        ("Optical Ruler Calibration", f"{result['px_per_mm']} px/mm (Side: {result['ruler_side']})"),
-        ("Mean Kernel Size", f"{result['avg_length_mm']} mm (L) x {result['avg_width_mm']} mm (W)"),
-        ("Variety Purity (Count / Weight)", f"{result['purity_count_pct']}%  /  {result['purity_weight_pct']}%"),
-        ("Foreign Adulteration", f"{result['adulteration_count_pct']}% ({result['adulterant_count']} foreign kernels)"),
-        ("Head Rice vs Broken (<75% Ref)", f"Head Rice: {result['head_rice_pct']}%  |  Broken: {result['broken_count_pct']}% ({result['broken_count']} kernels)"),
-        ("Market Valuation (Per 108-lb Bag)", f"Claimed Pure: {econ.get('claimed_bag_price_mmk', 0):,} MMK  ->  Fair Blend Value: {econ.get('fair_bag_value_mmk', 0):,} MMK"),
-        ("Estimated Adulteration/Grade Loss", f"{econ.get('loss_per_bag_mmk', 0):,} MMK / bag   ({econ.get('loss_per_100_bags_mmk', 0):,} MMK per 100-bag lot)"),
+        ("Scale Calibration & Speed", f"{result['px_per_mm']} px/mm ({result.get('calibration_mode','ruler_1d_fft')})  |  {result['latency_ms']} ms"),
+        ("Mean Unbroken / All Size", f"Whole: {result.get('avg_whole_length_mm', result['avg_length_mm'])} mm  |  All: {result['avg_length_mm']} x {result['avg_width_mm']} mm"),
+        ("Variety Purity (Count / Weight)", f"{result['purity_count_pct']}%  /  {result['purity_weight_pct']}%  (Foreign: {result['adulteration_count_pct']}%)"),
+        ("MRF Size Fractions (Count %)", f"Head (>=3/4): {sf.get('head_pct',0)}%  |  Big Brk (2/3-3/4): {sf.get('big_broken_pct',0)}%  |  Brk (<2/3): {sf.get('broken_23_pct',0)}%"),
+        ("ISO 7301 Broken (<3/4 Basis)", f"Broken: {result['broken_count_pct']}% ({result['broken_count']})  |  Small Intact: {result.get('small_whole_pct',0)}% ({result.get('small_whole_count',0)})"),
+        ("Bag Valuation (108-lb Bag)", f"Claimed: {econ.get('claimed_bag_price_mmk', 0):,} MMK  ->  Fair Value: {econ.get('fair_bag_value_mmk', 0):,} MMK  (Loss: {econ.get('loss_per_bag_mmk', 0):,} MMK)"),
     ]
-    c.setFont("Helvetica", 9.5)
+    c.setFont("Helvetica", 8.9)
     for lbl, val in rows:
-        y -= 17
+        y -= 14.5
         c.setFillColor(colors.HexColor("#475569"))
         c.drawString(42, y, lbl)
-        c.setFillColor(colors.HexColor("#0F172A"))
-        c.setFont("Helvetica-Bold", 9.5)
-        c.drawString(245, y, val)
-        c.setFont("Helvetica", 9.5)
+        c.setFillColor(colors.HexColor("#1E293B"))
+        c.setFont("Helvetica-Bold", 8.9)
+        c.drawString(218, y, val)
+        c.setFont("Helvetica", 8.9)
 
-    # Variety Composition
-    y -= 24
-    c.setFont("Helvetica-Bold", 10.5)
-    c.drawString(36, y, "2. DETECTED VARIETY COMPOSITION")
-    y -= 7
+    # Section 2: Official MRF Specification Compliance Table (10% / 15% / 25% Reference Columns)
+    y -= 20
+    c.setFillColor(colors.HexColor("#1B4332"))
+    c.setFont("Helvetica-Bold", 9.8)
+    c.drawString(36, y, "2. MYANMAR RICE FEDERATION (MRF) DEFECT ALLOWANCE COMPLIANCE CHECK")
+    y -= 6
     c.line(36, y, width - 36, y)
-    c.setFont("Helvetica", 9.5)
-    for b in result["variety_breakdown"][:6]:
-        y -= 16
-        role = "[PRIMARY]" if b["is_primary"] else "[ADULTERANT]"
-        c.setFillColor(colors.HexColor("#059669") if b["is_primary"] else colors.HexColor("#DC2626"))
-        c.drawString(42, y, f"{b['variety_en']} {role}")
-        c.setFillColor(colors.HexColor("#0F172A"))
-        c.drawString(245, y, f"{b['count']} grains  |  Count: {b['count_pct']}%  |  Weight: {b['weight_pct']}%  |  Ref: {b.get('bag_price_mmk', 0):,} MMK")
 
-    # Embed Annotated Tray Photo Evidence!
+    y -= 14
+    c.setFillColor(colors.HexColor("#F1F5F9"))
+    c.rect(36, y - 3, width - 72, 14, fill=1, stroke=0)
+    c.setFillColor(colors.HexColor("#1E293B"))
+    c.setFont("Helvetica-Bold", 8.3)
+    c.drawString(42, y, "MRF Parameter")
+    c.drawString(205, y, "Measured")
+    c.drawString(278, y, "5% Max")
+    c.drawString(338, y, "10% Max")
+    c.drawString(402, y, "15% Max")
+    c.drawString(466, y, "25% Max")
+    c.drawString(520, y, "5% Status")
+
+    g5 = mrf.get("grades", {}).get("5%", {})
+    g10 = mrf.get("grades", {}).get("10%", {})
+    g15 = mrf.get("grades", {}).get("15%", {})
+    g25 = mrf.get("grades", {}).get("25%", {})
+    c.setFont("Helvetica", 8.3)
+    for idx_chk, chk in enumerate(g5.get("checks", [])):
+        y -= 13.5
+        c.setFillColor(colors.HexColor("#1E293B"))
+        c.drawString(42, y, chk["param_en"])
+        c.setFont("Helvetica-Bold", 8.3)
+        c.drawString(205, y, f"{chk['measured']:.2f}%")
+        c.setFont("Helvetica", 8.3)
+        c.drawString(278, y, f"{chk['limit']:.1f}%")
+        c.drawString(338, y, f"{g10['checks'][idx_chk]['limit']:.1f}%")
+        c.drawString(402, y, f"{g15['checks'][idx_chk]['limit']:.1f}%")
+        c.drawString(466, y, f"{g25['checks'][idx_chk]['limit']:.1f}%")
+        is_ok = chk["pass"]
+        c.setFillColor(colors.HexColor("#1B4332") if is_ok else colors.HexColor("#B91C1C"))
+        c.setFont("Helvetica-Bold", 8.2)
+        c.drawString(520, y, "PASS" if is_ok else "EXCEEDS")
+        c.setFont("Helvetica", 8.3)
+
+    y -= 13.5
+    c.setFillColor(colors.HexColor("#64748B"))
+    c.setFont("Helvetica-Oblique", 7.6)
+    c.drawString(42, y, "Lab/Manual MRF parameters (not optically inferred): Moisture <= 14.0% (Meter/NIR)  |  Paddy <= 10-30 pcs/kg  |  Foreign Matter <= 0.5-1.0%")
+
+    # Section 3: Variety Composition
+    y -= 18
+    c.setFillColor(colors.HexColor("#1B4332"))
+    c.setFont("Helvetica-Bold", 9.8)
+    c.drawString(36, y, "3. DETECTED VARIETY COMPOSITION")
+    y -= 6
+    c.line(36, y, width - 36, y)
+    c.setFont("Helvetica", 8.7)
+    for b in result["variety_breakdown"][:5]:
+        y -= 13.5
+        role = "[PRIMARY]" if b["is_primary"] else "[FOREIGN]"
+        c.setFillColor(colors.HexColor("#1B4332") if b["is_primary"] else colors.HexColor("#B91C1C"))
+        c.drawString(42, y, f"{b['variety_en']} {role}")
+        c.setFillColor(colors.HexColor("#1E293B"))
+        c.drawString(218, y, f"{b['count']} grains  |  Count: {b['count_pct']}%  |  Weight: {b['weight_pct']}%  |  Ref: {b.get('bag_price_mmk', 0):,} MMK")
+
+    # Section 4: Embedded Annotated Tray Photo
     b64_img = result.get("annotated_image_b64", "")
     if b64_img and "," in b64_img and y > 130:
-        y -= 22
-        c.setFont("Helvetica-Bold", 10.5)
-        c.setFillColor(colors.HexColor("#0F172A"))
-        c.drawString(36, y, "3. VISUAL INSTANCE SEGMENTATION EVIDENCE (GREEN=PURE, RED=ADULTERANT, GOLD=BROKEN)")
+        y -= 18
+        c.setFont("Helvetica-Bold", 9.8)
+        c.setFillColor(colors.HexColor("#1B4332"))
+        c.drawString(36, y, "4. VISUAL EVIDENCE (GREEN=WHOLE, BLUE=SMALL WHOLE, RED=FOREIGN, GOLD=BROKEN)")
         img_bytes = base64.b64decode(b64_img.split(",", 1)[1])
         img_reader = ImageReader(io.BytesIO(img_bytes))
         iw, ih = img_reader.getSize()
-        avail_h = max(90, y - 64)
+        avail_h = max(90, y - 56)
         avail_w = width - 72
         scale_f = min(avail_w / float(iw), avail_h / float(ih))
         dw, dh = iw * scale_f, ih * scale_f
         c.drawImage(img_reader, 36 + (avail_w - dw) / 2.0, y - dh - 8, width=dw, height=dh)
 
     c.setFillColor(colors.HexColor("#64748B"))
-    c.setFont("Helvetica-Oblique", 8)
-    c.drawString(36, 36, "Human-in-the-Loop Decision-Support Prototype: Assists rice millers, traders, and inspectors with transparent AI visual evidence.")
+    c.setFont("Helvetica-Oblique", 7.0)
+    c.drawString(36, 28, "Human-in-the-Loop Decision-Support Prototype aligned with Myanmar Rice Federation (MRF) specifications. Final trade grading requires authorized human inspection.")
     c.showPage()
     c.save()
     return buf.getvalue()

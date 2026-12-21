@@ -73,14 +73,25 @@ def make_clean_variety_strip(out_path: Path, info: dict) -> None:
 
 
 def make_clean_ablation_chart(out_path: Path) -> None:
+    eval_path = Path("outputs/benchmark_results/evaluation_report.json")
+    ev = json.loads(eval_path.read_text(encoding="utf-8")) if eval_path.exists() else {}
+    val = ev.get("validation", {})
+    solo = val.get("solo_models", {})
+    gbdt_path = Path("weights/gbdt_metrics.json")
+    gbdt_acc = json.loads(gbdt_path.read_text(encoding="utf-8"))["val_acc"] if gbdt_path.exists() else 82.18
+    swin_acc = solo.get("swin_small", {}).get("val_acc", 91.37)
+    cnn_acc = solo.get("convnext_small", {}).get("val_acc", 91.69)
+    ens_acc = val.get("best_val_acc", 92.04)
+    brk_f1 = val.get("best_val_broken_f1", 96.45)
+
     methods = [
-        "OpenCV + GBDT\n(22 Handcrafted Feats)",
+        "OpenCV + GBDT\n(22 Physical Feats)",
         "Swin-Small\nTransformer",
         "ConvNeXt-Small\nCNN",
-        "Combined Model\n(ConvNeXt + Swin)",
+        "Hybrid Ensemble\n(ConvNeXt + Swin)",
         "Broken Rice\nDetection (F1)",
     ]
-    scores = [78.08, 91.92, 91.95, 92.63, 96.38]
+    scores = [gbdt_acc, swin_acc, cnn_acc, ens_acc, brk_f1]
     colors_list = ["#94A3B8", "#52796F", "#40916C", "#1B4332", "#D97706"]
 
     fig, ax = plt.subplots(figsize=(6.8, 4.2), dpi=180)
@@ -90,7 +101,7 @@ def make_clean_ablation_chart(out_path: Path) -> None:
     x = np.arange(len(methods))
     bars = ax.bar(x, scores, color=colors_list, width=0.52)
 
-    ax.set_ylim(65, 103)
+    ax.set_ylim(70, 103)
     ax.set_ylabel("Validation Score (%)", color="#1E293B", fontsize=10, fontweight="bold")
     ax.set_xticks(x)
     ax.set_xticklabels(methods, color="#1E293B", fontsize=8.5)
@@ -105,27 +116,38 @@ def make_clean_ablation_chart(out_path: Path) -> None:
     for bar, sc in zip(bars, scores):
         ax.text(
             bar.get_x() + bar.get_width() / 2.0,
-            sc + 0.9,
-            f"{sc:.1f}%",
+            sc + 0.7,
+            f"{sc:.2f}%",
             ha="center",
             va="bottom",
             color="#1E293B",
-            fontsize=9.2,
+            fontsize=8.8,
             fontweight="bold",
         )
 
-    ax.set_title("Model Comparison on Held-Out Trays (2,783 Grains)", color="#1E293B", fontsize=10.8, fontweight="bold", pad=10)
+    ax.set_title("Model Comparison on Held-Out Trays (iPhone 15 Plus + iPhone 14)", color="#1E293B", fontsize=10.3, fontweight="bold", pad=10)
     plt.tight_layout()
     fig.savefig(out_path, facecolor="#FFFFFF")
     plt.close(fig)
 
 
 def make_clean_confusion_matrix(out_path: Path) -> None:
-    # Load evaluation report to reconstruct or read confusion matrix cleanly on white paper style
+    eval_path = Path("outputs/benchmark_results/evaluation_report.json")
     ck = torch.load("weights/best_shwegrain_convnext_small.pt", map_location="cpu", weights_only=False)
-    cm = np.array(ck["confusion_matrix"], dtype=np.int32)
     slugs = ck["dataset_info"]["slugs"]
     labels = [SLUG_TO_EN[s] for s in slugs]
+    cm = np.array(ck["confusion_matrix"], dtype=np.int32)
+    title_str = "Confusion Matrix on Unseen Validation Trays"
+
+    if eval_path.exists():
+        ev = json.loads(eval_path.read_text(encoding="utf-8"))
+        val = ev.get("validation", {})
+        if "confusion_matrix" in val:
+            cm = np.array(val["confusion_matrix"], dtype=np.int32)
+        title_str = (
+            f"ShweGrain-AI v4.0 Ensemble Confusion Matrix\n"
+            f"Unseen Accuracy: {val.get('best_val_acc', 0):.2f}%  |  Macro-F1: {val.get('best_val_macro_f1', 0):.2f}%  |  Broken-F1: {val.get('best_val_broken_f1', 0):.2f}%"
+        )
 
     fig, ax = plt.subplots(figsize=(6.8, 5.2), dpi=180)
     fig.patch.set_facecolor("#FFFFFF")
@@ -140,15 +162,15 @@ def make_clean_confusion_matrix(out_path: Path) -> None:
     ax.set_yticklabels(labels, color="#1E293B", fontsize=8.8)
     ax.set_xlabel("Predicted Variety", color="#1E293B", fontsize=9.5, fontweight="bold")
     ax.set_ylabel("Actual Variety", color="#1E293B", fontsize=9.5, fontweight="bold")
-    ax.set_title("Confusion Matrix on Unseen Validation Trays", color="#1E293B", fontsize=10.8, fontweight="bold", pad=10)
+    ax.set_title(title_str, color="#1E293B", fontsize=9.2, fontweight="bold", pad=10)
 
     for i in range(cm.shape[0]):
         for j in range(cm.shape[1]):
             val = int(cm[i, j])
             pct = cm_norm[i, j] * 100.0
             txt_col = "#FFFFFF" if cm_norm[i, j] > 0.55 else ("#1E293B" if val > 0 else "#CBD5E1")
-            txt = f"{pct:.0f}%" if val > 0 else "0"
-            ax.text(j, i, txt, ha="center", va="center", color=txt_col, fontsize=8.2, fontweight="bold")
+            txt = f"{pct:.1f}%" if val > 0 else "0"
+            ax.text(j, i, txt, ha="center", va="center", color=txt_col, fontsize=7.6, fontweight="bold")
 
     plt.colorbar(im, ax=ax, fraction=0.045, pad=0.04)
     plt.tight_layout()

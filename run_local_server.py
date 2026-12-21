@@ -19,10 +19,32 @@ import uvicorn
 
 
 def get_lan_ip() -> str:
+    """Return the active Wi-Fi / Ethernet LAN IPv4 address, ignoring VPN/Wintun adapters."""
+    import re
+    import subprocess
+
+    try:
+        out = subprocess.check_output(["ipconfig"], text=True, encoding="utf-8", errors="ignore")
+        blocks = re.split(r"\r?\n(?=\S.*adapter )", out)
+        best_ip = None
+        for blk in blocks:
+            low = blk.lower()
+            if any(v in low for v in ("vpn", "wintun", "virtual", "vmware", "vbox", "wsl", "bluetooth")):
+                continue
+            m_ip = re.search(r"IPv4 Address[.\s]*:\s*([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)", blk)
+            m_gw = re.search(r"Default Gateway[.\s]*:\s*([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)", blk)
+            if m_ip and m_gw:
+                return m_ip.group(1)
+            if m_ip and not best_ip:
+                best_ip = m_ip.group(1)
+        if best_ip:
+            return best_ip
+    except Exception:
+        pass
+
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        # Does not send packets; resolves preferred local interface IP
-        s.connect(("10.255.255.255", 1))
+        s.connect(("192.168.100.1", 80))
         ip = s.getsockname()[0]
     except Exception:
         ip = "127.0.0.1"

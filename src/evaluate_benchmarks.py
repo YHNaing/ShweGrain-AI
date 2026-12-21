@@ -143,6 +143,7 @@ def evaluate_ensemble_on_val(inspector: ShweGrainInspector, out_png: Path) -> di
         "per_variety_f1": {
             SLUG_TO_EN[s]: round(report[s]["f1-score"] * 100.0, 2) for s in inspector.slugs
         },
+        "confusion_matrix": cm.tolist(),
         "classification_report": report,
     }
 

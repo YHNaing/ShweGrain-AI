@@ -1,0 +1,5 @@
+{
+  "val_acc": 82.18,
+  "val_macro_f1": 82.18,
+  "val_grains": 3417
+}

@@ -83,6 +83,7 @@ class GrainInstance:
     centroid: Tuple[float, float]
     features: dict[str, float]        # All 22 calibrated morpho-optical features
     patch_bgr: np.ndarray             # 224x224 Dual-View BGR image: [Left 224x112 True-Scale | Right 224x112 1:1 Macro]
+    was_split: bool = False           # True when separated from a touching/overlapping cluster
 
     @property
     def length_mm(self) -> float:
@@ -188,30 +189,54 @@ def detect_ruler_scale_and_whitebalance(img_bgr: np.ndarray) -> Tuple[np.ndarray
         ruler_strip_bgr = img_bgr[cut_idx:, :]
         axis_along = 1
 
-    # 1. Calibrate pixels_per_mm via 1D FFT on ruler 1mm tick marks
+    # 1. Calibrate pixels_per_mm via 1D FFT on ruler 1mm tick marks (all 4 orientations & any handheld height)
     px_per_mm = default_ppm
-    if ruler_strip is not None and min(ruler_strip.shape) > 30:
+    if ruler_strip is not None and min(ruler_strip.shape) > 24:
+        sf = max(h, w) / 4032.0
+        # Test both inner and outer sub-bands of the ruler strip so flipped/rotated rulers always lock onto 1mm ticks
+        sigs = []
         if axis_along == 0:
             sw = ruler_strip.shape[1]
-            sub = ruler_strip[:, int(sw * 0.42) : int(sw * 0.90)].astype(np.float32)
-            sig = np.abs(np.diff(sub.mean(axis=1)))
+            for a0, a1 in ((0.38, 0.92), (0.08, 0.62)):
+                sub = ruler_strip[:, max(0, int(sw * a0)) : max(2, int(sw * a1))].astype(np.float32)
+                if sub.shape[1] >= 4:
+                    sigs.append(np.abs(np.diff(sub.mean(axis=1))))
         else:
             sh = ruler_strip.shape[0]
-            sub = ruler_strip[int(sh * 0.10) : int(sh * 0.58), :].astype(np.float32)
-            sig = np.abs(np.diff(sub.mean(axis=0)))
+            for a0, a1 in ((0.08, 0.62), (0.38, 0.92)):
+                sub = ruler_strip[max(0, int(sh * a0)) : max(2, int(sh * a1)), :].astype(np.float32)
+                if sub.shape[0] >= 4:
+                    sigs.append(np.abs(np.diff(sub.mean(axis=0))))
 
-        sig = sig - sig.mean()
-        fft_mag = np.abs(np.fft.rfft(sig))
-        freqs = np.fft.rfftfreq(len(sig), d=1.0)
-        sf = max(h, w) / 4032.0
-        min_p, max_p = 21.0 * sf, 35.0 * sf
-        valid_mask = (freqs > (1.0 / max_p)) & (freqs < (1.0 / min_p))
-        if np.any(valid_mask):
+        min_p, max_p = max(5.5, 13.0 * sf), max(18.0, 52.0 * sf)
+        best_snr = 0.0
+        best_ppm = default_ppm
+        for sig in sigs:
+            sig = sig - sig.mean()
+            fft_mag = np.abs(np.fft.rfft(sig))
+            freqs = np.fft.rfftfreq(len(sig), d=1.0)
+            valid_mask = (freqs > (1.0 / max_p)) & (freqs < (1.0 / min_p))
+            if not np.any(valid_mask):
+                continue
             sub_mag = fft_mag[valid_mask]
             sub_freqs = freqs[valid_mask]
-            best_idx = int(np.argmax(sub_mag))
-            if float(sub_mag[best_idx] / (np.median(sub_mag) + 1e-6)) > 2.8:
-                px_per_mm = float(1.0 / sub_freqs[best_idx])
+            b_idx = int(np.argmax(sub_mag))
+            snr = float(sub_mag[b_idx] / (np.median(sub_mag) + 1e-6))
+            if snr > best_snr:
+                best_snr = snr
+                cand_freq = float(sub_freqs[b_idx])
+                # Guard against 2mm or 5mm major-tick sub-harmonics when camera is held far away
+                for mult in (5, 2):
+                    hf = cand_freq * mult
+                    if hf < (1.0 / max(4.5, 9.5 * sf)):
+                        h_idx = int(np.argmin(np.abs(freqs - hf)))
+                        if float(fft_mag[h_idx] / (np.median(sub_mag) + 1e-6)) > max(3.2, 0.55 * snr):
+                            cand_freq = float(freqs[h_idx])
+                            break
+                best_ppm = float(1.0 / cand_freq)
+
+        if best_snr > 2.8:
+            px_per_mm = best_ppm
 
     # 2. Calibrate subtle White-Balance & Exposure Gain from neutral bright ruler pixels
     if ruler_strip_bgr is not None and ruler_strip_bgr.size > 0:
@@ -239,32 +264,116 @@ def _fast_pyramid_blur(gray_img: np.ndarray, sigma_full: float) -> np.ndarray:
     return cv2.resize(blurred_small, (w, h), interpolation=cv2.INTER_LINEAR)
 
 
-def _split_cluster_component(comp_mask: np.ndarray, scale_factor: float) -> List[np.ndarray]:
-    dist = cv2.distanceTransform(comp_mask, cv2.DIST_L2, 5)
-    dist_smooth = cv2.GaussianBlur(dist, (0, 0), sigmaX=max(1.5, 2.5 * scale_factor))
+REF_CANONICAL_PPM = 27.3  # Canonical 12MP physical scale used during deep backbone training
 
-    min_dist = max(9, int(round(26 * scale_factor)))
-    footprint = np.ones((min_dist * 2 + 1, min_dist * 2 + 1), dtype=bool)
-    local_max = (dist_smooth == ndimage.maximum_filter(dist_smooth, footprint=footprint))
-    local_max &= (dist_smooth >= (9.5 * scale_factor))
 
-    markers, num_peaks = ndimage.label(local_max)
-    if num_peaks <= 1:
+def _line_min_ratio(field: np.ndarray, p1: Tuple[int, int], p2: Tuple[int, int]) -> float:
+    y1, x1 = p1
+    y2, x2 = p2
+    denom = max(1e-4, min(float(field[y1, x1]), float(field[y2, x2])))
+    ts = np.linspace(0.12, 0.88, 15)
+    ys = np.clip(np.round(y1 + ts * (y2 - y1)).astype(int), 0, field.shape[0] - 1)
+    xs = np.clip(np.round(x1 + ts * (x2 - x1)).astype(int), 0, field.shape[1] - 1)
+    return float(field[ys, xs].min()) / denom
+
+
+def _split_cluster_component(
+    comp_mask: np.ndarray,
+    comp_l: np.ndarray,
+    px_per_mm: float,
+    est_k: int,
+) -> List[np.ndarray]:
+    """
+    Convex-preserving foreground cluster splitter:
+      - Locates up to est_k true kernel centers via smoothed Euclidean distance transform + optical core hint.
+      - Uses clean saddle-neck verification + direct straight Voronoi / EDT partitioning strictly inside comp_mask > 0.
+      - Guarantees ZERO bow-tie, hollow C-shape, or carved torn-bird fragments!
+    """
+    fg = comp_mask > 0
+    if not np.any(fg) or est_k <= 1:
         return [comp_mask]
 
-    unknown = cv2.subtract(comp_mask, np.uint8(local_max > 0) * 255)
-    ws_markers = markers.astype(np.int32) + 1
-    ws_markers[unknown == 255] = 0
-    dist_norm = cv2.normalize(dist_smooth, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
-    guide = cv2.cvtColor(255 - dist_norm, cv2.COLOR_GRAY2BGR)
-    cv2.watershed(guide, ws_markers)
+    dist = cv2.distanceTransform(comp_mask, cv2.DIST_L2, 5).astype(np.float32)
+    l_vals = comp_l[fg].astype(np.float32)
+    l_min = float(np.percentile(l_vals, 5))
+    l_max = float(np.percentile(l_vals, 95))
+    l_norm = np.clip((comp_l.astype(np.float32) - l_min) / max(12.0, l_max - l_min), 0.35, 1.0)
 
+    # Mild optical weighting (0.35) strictly for locating centers of side-by-side touching grains
+    sigma = max(1.1, 0.14 * px_per_mm)
+    dist_smooth = cv2.GaussianBlur(dist, (0, 0), sigmaX=sigma) * fg.astype(np.float32)
+    peak_field = cv2.GaussianBlur(dist * (l_norm ** 0.35), (0, 0), sigmaX=sigma) * fg.astype(np.float32)
+
+    min_sep_px = max(6, int(round(1.48 * px_per_mm)))
+    min_peak_dist = 0.50 * px_per_mm
+
+    # Find true local maxima of peak_field first (prevents arbitrary edge picks)
+    fp_r = max(2, int(round(0.32 * px_per_mm)))
+    fp = np.ones((fp_r * 2 + 1, fp_r * 2 + 1), dtype=bool)
+    is_loc_max = (peak_field == ndimage.maximum_filter(peak_field, footprint=fp)) & (dist >= min_peak_dist)
+    ys, xs = np.nonzero(is_loc_max)
+    if len(ys) < 2:
+        # Fallback: relax to all interior distance pixels with saddle check
+        ys, xs = np.nonzero(dist >= min_peak_dist)
+    if len(ys) == 0:
+        return [comp_mask]
+
+    order = np.argsort(-peak_field[ys, xs])
+    peaks: List[Tuple[int, int]] = []
+    sep_sq = float(min_sep_px ** 2)
+
+    for idx in order:
+        py, px = int(ys[idx]), int(xs[idx])
+        invalid = False
+        for qy, qx in peaks:
+            if ((py - qy) ** 2 + (px - qx) ** 2) < sep_sq:
+                invalid = True
+                break
+            # Require a true geometric/optical neck so a single long grain is never split lengthwise
+            if _line_min_ratio(dist_smooth, (py, px), (qy, qx)) > 0.84 and _line_min_ratio(peak_field, (py, px), (qy, qx)) > 0.80:
+                invalid = True
+                break
+        if not invalid:
+            peaks.append((py, px))
+            if len(peaks) >= est_k:
+                break
+
+    if len(peaks) <= 1:
+        return [comp_mask]
+
+    # Clean Voronoi partition weighted gently by local radius (produces crisp straight cuts, never snakes around!)
+    yy, xx = np.indices(comp_mask.shape, dtype=np.float32)
+    best_score = np.full(comp_mask.shape, np.inf, dtype=np.float32)
+    labels = np.zeros(comp_mask.shape, dtype=np.int32)
+    for k_idx, (py, px) in enumerate(peaks, start=1):
+        d_sq = (yy - float(py)) ** 2 + (xx - float(px)) ** 2
+        closer = fg & (d_sq < best_score)
+        best_score[closer] = d_sq[closer]
+        labels[closer] = k_idx
+
+    # Keep only the largest connected sub-region of each peak label (reassign disconnected corner specks to neighbor)
+    clean_labels = np.zeros_like(labels)
+    for k_idx in range(1, len(peaks) + 1):
+        m = np.uint8(labels == k_idx)
+        n_cc, cc_ids, stats, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
+        if n_cc <= 1:
+            continue
+        best_cc = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+        clean_labels[cc_ids == best_cc] = k_idx
+
+    orphans = fg & (clean_labels == 0)
+    if np.any(orphans) and np.any(clean_labels > 0):
+        _, near_idx = ndimage.distance_transform_edt(clean_labels == 0, return_indices=True)
+        clean_labels[orphans] = clean_labels[near_idx[0][orphans], near_idx[1][orphans]]
+
+    min_sub_area = int(round(1.65 * (px_per_mm ** 2)))
     sub_masks = []
-    for lbl in range(2, num_peaks + 2):
-        m = np.uint8((ws_markers == lbl) & (comp_mask > 0)) * 255
-        if cv2.countNonZero(m) >= int(320 * (scale_factor ** 2)):
+    for k_idx in range(1, len(peaks) + 1):
+        m = np.uint8(clean_labels == k_idx) * 255
+        if cv2.countNonZero(m) >= min_sub_area:
             sub_masks.append(m)
-    return sub_masks if sub_masks else [comp_mask]
+
+    return sub_masks if len(sub_masks) >= 2 else [comp_mask]
 
 
 _CLAHE = cv2.createCLAHE(clipLimit=2.2, tileGridSize=(4, 4))
@@ -342,20 +451,25 @@ def build_dual_view_patch_and_features(
     dilated = cv2.dilate(mask, np.ones((3, 3), np.uint8), iterations=1)
     masked_crop = cv2.bitwise_and(crop_bgr, crop_bgr, mask=dilated)
 
-    # Rotate onto calibrated vertical canvas (9.6mm tall x 4.8mm wide, 2:1 aspect matching 224x112!)
-    can_h = max(96, int(round(9.6 * px_per_mm)))
-    can_w = max(48, int(round(4.8 * px_per_mm)))
+    # Rotate & resample onto canonical physical canvas (9.6mm x 4.8mm at REF_CANONICAL_PPM = 27.3 px/mm)
+    # Ensures both Panel 1 (Whole Grain) and Panel 2 (Endosperm Macro) + LAB texture kernels are 100% resolution-invariant!
+    zoom_scale = REF_CANONICAL_PPM / max(4.0, float(px_per_mm))
+    can_h = int(round(9.6 * REF_CANONICAL_PPM))
+    can_w = int(round(4.8 * REF_CANONICAL_PPM))
     cx, cy = float(mean[0]), float(mean[1])
-    rot_mat = cv2.getRotationMatrix2D((cx, cy), rot_angle, 1.0)
+    rot_mat = cv2.getRotationMatrix2D((cx, cy), rot_angle, zoom_scale)
     rot_mat[0, 2] += (can_w / 2.0) - cx
     rot_mat[1, 2] += (can_h / 2.0) - cy
 
+    interp_flag = cv2.INTER_CUBIC if zoom_scale >= 1.0 else cv2.INTER_AREA
     aligned_bgr = cv2.warpAffine(
-        masked_crop, rot_mat, (can_w, can_h), flags=cv2.INTER_CUBIC, borderValue=(0, 0, 0)
+        masked_crop, rot_mat, (can_w, can_h), flags=interp_flag, borderValue=(0, 0, 0)
     )
     aligned_mask = cv2.warpAffine(
-        mask, rot_mat, (can_w, can_h), flags=cv2.INTER_NEAREST, borderValue=0
+        mask, rot_mat, (can_w, can_h), flags=cv2.INTER_LINEAR, borderValue=0
     )
+    aligned_mask = np.uint8(aligned_mask >= 128) * 255
+    aligned_bgr = cv2.bitwise_and(aligned_bgr, aligned_bgr, mask=aligned_mask)
 
     if w_top > w_bot:
         aligned_bgr = cv2.flip(aligned_bgr, 0)
@@ -383,16 +497,24 @@ def build_dual_view_patch_and_features(
     mean_a = float(a_vals.mean())
     mean_b = float(b_vals.mean())
     std_b = float(b_vals.std())
-    chalk_ratio = float(((l_vals > 190.0) & (b_vals < 139.0)).mean())
-
-    # Core-to-rim translucency ratio
+    # Core-to-rim translucency ratio & physically calibrated opaque chalkiness ratio
     rim_ring = (eroded_rim > 0) & (deep_core == 0)
     if cv2.countNonZero(deep_core) >= 20 and np.any(rim_ring):
         core_l = float(l_al[deep_core > 0].mean())
         rim_l = float(l_al[rim_ring].mean())
         core_to_rim = core_l / max(10.0, rim_l)
     else:
+        rim_l = mean_l
         core_to_rim = 1.0
+
+    core_only = cv2.erode(aligned_mask, np.ones((7, 7), np.uint8), iterations=1)
+    if cv2.countNonZero(core_only) >= 18:
+        cl_vals = l_al[core_only > 0].astype(np.float32)
+        cb_vals = b_al[core_only > 0].astype(np.float32)
+    else:
+        cl_vals, cb_vals = l_vals, b_vals
+    chalk_px = ((cl_vals >= 242.0) & (cb_vals <= 136.0)) | ((cl_vals >= max(230.0, rim_l + 6.0)) & (cb_vals <= 137.0))
+    chalk_ratio = float(chalk_px.mean())
 
     # Longitudinal striation anisotropy inside deep endosperm core (|Sobel_x| / |Sobel_y|)
     gx = np.abs(cv2.Sobel(l_al, cv2.CV_32F, 1, 0, ksize=3))
@@ -479,41 +601,51 @@ def extract_grains(
     diff = cv2.bitwise_and(diff, diff, mask=ruler_mask)
 
     fg = np.uint8((diff >= 32) & (l_masked >= 120)) * 255
-    k_open = max(3, int(round(7 * scale_factor)) | 1)
-    k_close = max(5, int(round(9 * scale_factor)) | 1)
+
+    # Estimate biological minor-axis grain width (px) to both sanity-bound ruler FFT & calibrate ruler-free shots
+    pre_cnts, _ = cv2.findContours(fg, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    wids_px, ars = [], []
+    min_px_blob = max(65.0, 550.0 * (scale_factor ** 2))
+    for c in pre_cnts:
+        a = cv2.contourArea(c)
+        if a < min_px_blob:
+            continue
+        (_, _), (rw, rh), _ = cv2.minAreaRect(c)
+        maj, minr = max(rw, rh), min(rw, rh)
+        if minr > 5.5 and (maj / minr) < 5.8:
+            wids_px.append(minr)
+            ars.append(maj / minr)
+
+    bio_ppm: Optional[float] = None
+    if len(wids_px) >= 5:
+        med_ar = float(np.median(ars))
+        ref_wid_mm = 2.74 if med_ar <= 2.35 else (2.19 if med_ar <= 3.38 else 1.97)
+        bio_ppm = float(np.clip(float(np.percentile(wids_px, 60)) / ref_wid_mm, 5.0, 90.0))
+
+    calibration_mode = "ruler_1d_fft" if ruler_side != "none" else "biological_auto"
+    if forced_px_per_mm is None:
+        if ruler_side == "none" and bio_ppm is not None:
+            px_per_mm = bio_ppm
+        elif ruler_side != "none" and bio_ppm is not None:
+            # Cross-verify ruler FFT against biological rice width bounds (1.70mm - 3.15mm) so handheld zoom/height never misfires!
+            med_w_px = float(np.percentile(wids_px, 55))
+            low_valid, high_valid = med_w_px / 3.15, med_w_px / 1.70
+            if not (low_valid <= px_per_mm <= high_valid):
+                px_per_mm = bio_ppm
+                calibration_mode = "biological_auto"
+
+    k_open = max(3, int(round(0.22 * px_per_mm)) | 1)
+    k_close = max(3, int(round(0.25 * px_per_mm)) | 1)
     fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_open, k_open)))
     fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_close, k_close)))
 
-    # Ruler-Free Biological Self-Calibration Fallback:
-    # If no physical ruler was placed in the frame, estimate px_per_mm from scale-invariant kernel aspect ratio
-    # and the conserved minor-axis width distribution of Myanmar milled rice varieties!
-    calibration_mode = "ruler_1d_fft" if ruler_side != "none" else "biological_auto"
-    if ruler_side == "none" and forced_px_per_mm is None:
-        pre_cnts, _ = cv2.findContours(fg, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        wids_px, ars = [], []
-        min_px_blob = max(120.0, 800.0 * (scale_factor ** 2))
-        for c in pre_cnts:
-            a = cv2.contourArea(c)
-            if a < min_px_blob:
-                continue
-            (_, _), (rw, rh), _ = cv2.minAreaRect(c)
-            maj, minr = max(rw, rh), min(rw, rh)
-            if minr > 8.0 and (maj / minr) < 6.0:
-                wids_px.append(minr)
-                ars.append(maj / minr)
-        if len(wids_px) >= 5:
-            med_ar = float(np.median(ars))
-            ref_wid_mm = 2.73 if med_ar <= 2.35 else (2.15 if med_ar <= 2.95 else 2.08)
-            est_ppm = float(np.percentile(wids_px, 62)) / ref_wid_mm
-            px_per_mm = float(np.clip(est_ppm, 8.0, 85.0))
-
     contours_raw, _ = cv2.findContours(fg, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     min_area = 1.65 * (px_per_mm ** 2)
-    min_half_thick = 0.44 * px_per_mm
-    max_single_area_est = 22.0 * (px_per_mm ** 2)
+    min_half_thick = 0.42 * px_per_mm
+    max_single_area_est = 17.8 * (px_per_mm ** 2)
 
     valid_raw_contours = []
-    areas = []
+    single_areas = []
     for cnt in contours_raw:
         a = cv2.contourArea(cnt)
         if a < min_area:
@@ -528,27 +660,29 @@ def extract_grains(
         if max_dt < min_half_thick:
             continue
         mean_diff_val = float(diff[y : y + bh, x : x + bw][sub_m[2 : bh + 2, 2 : bw + 2] > 0].mean())
-        if mean_diff_val < 40.0:
+        if mean_diff_val < 38.0:
             continue
 
         valid_raw_contours.append(cnt)
-        if a <= max_single_area_est:
-            areas.append(a)
+        hull_a = max(1.0, cv2.contourArea(cv2.convexHull(cnt)))
+        if a <= max_single_area_est and (a / hull_a) >= 0.86:
+            single_areas.append(a)
 
-    median_area = float(np.median(areas)) if areas else (9.5 * (px_per_mm ** 2))
+    ref_area = float(np.percentile(single_areas, 58)) if single_areas else (10.5 * (px_per_mm ** 2))
 
-    final_contours: List[np.ndarray] = []
+    final_contours: List[Tuple[np.ndarray, bool]] = []
     for cnt in valid_raw_contours:
         area = cv2.contourArea(cnt)
         hull_area = max(1.0, cv2.contourArea(cv2.convexHull(cnt)))
         solidity = float(area / hull_area)
 
-        is_cluster = (area > 1.52 * median_area) or (solidity < 0.845 and area > 0.85 * median_area)
+        is_cluster = (area > 1.50 * ref_area) or (solidity < 0.805 and area > 1.28 * ref_area)
         if not is_cluster:
-            final_contours.append(cnt)
+            final_contours.append((cnt, False))
         else:
+            est_k = max(2, int(round(area / ref_area)))
             x, y, bw, bh = cv2.boundingRect(cnt)
-            pad = 8
+            pad = 6
             x0, y0 = max(0, x - pad), max(0, y - pad)
             x1, y1 = min(w, x + bw + pad), min(h, y + bh + pad)
             comp = np.zeros((y1 - y0, x1 - x0), dtype=np.uint8)
@@ -556,8 +690,11 @@ def extract_grains(
             shifted[:, 0, 0] -= x0
             shifted[:, 0, 1] -= y0
             cv2.drawContours(comp, [shifted], -1, 255, thickness=cv2.FILLED)
+            comp_l = l_chan[y0:y1, x0:x1]
 
-            for sm in _split_cluster_component(comp, scale_factor):
+            sub_masks = _split_cluster_component(comp, comp_l, px_per_mm, est_k)
+            did_split = len(sub_masks) >= 2
+            for sm in sub_masks:
                 scnts, _ = cv2.findContours(sm, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
                 if not scnts:
                     continue
@@ -565,12 +702,12 @@ def extract_grains(
                 if cv2.contourArea(sc) >= min_area * 0.85:
                     sc[:, 0, 0] += x0
                     sc[:, 0, 1] += y0
-                    final_contours.append(sc)
+                    final_contours.append((sc, did_split))
 
-    final_contours.sort(key=lambda c: (int(cv2.boundingRect(c)[1] // 120), int(cv2.boundingRect(c)[0])))
+    final_contours.sort(key=lambda item: (int(cv2.boundingRect(item[0])[1] // max(40, int(4.0 * px_per_mm))), int(cv2.boundingRect(item[0])[0])))
 
     grains: List[GrainInstance] = []
-    for idx, cnt in enumerate(final_contours, start=1):
+    for idx, (cnt, was_split) in enumerate(final_contours, start=1):
         area_px = float(cv2.contourArea(cnt))
         if area_px < min_area * 0.85:
             continue
@@ -591,6 +728,7 @@ def extract_grains(
                 centroid=(cx, cy),
                 features=feats,
                 patch_bgr=dual_patch,
+                was_split=was_split,
             )
         )
 

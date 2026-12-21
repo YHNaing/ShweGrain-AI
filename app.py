@@ -116,12 +116,20 @@ async def api_inspect(
     prices_json: str = Form(""),
 ):
     suffix = Path(file.filename or "upload.jpg").suffix or ".jpg"
+    raw_bytes = await file.read()
     with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-        tmp.write(await file.read())
+        tmp.write(raw_bytes)
         tmp_path = Path(tmp.name)
 
     try:
         img_bgr = load_image_bgr(tmp_path)
+        recent_dir = Path("outputs/recent_uploads")
+        recent_dir.mkdir(parents=True, exist_ok=True)
+        existing = sorted(recent_dir.glob("upload_*"), key=lambda p: p.stat().st_mtime)
+        for old_p in existing[:-9]:
+            old_p.unlink(missing_ok=True)
+        import time as _t
+        (recent_dir / f"upload_{int(_t.time() * 1000)}{suffix}").write_bytes(raw_bytes)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Could not decode image: {exc}") from exc
     finally:

@@ -10,6 +10,8 @@ __pycache__/
 ~$*
 ShweGrain_AI_Proposal_Presentation.pptx
 outputs/ppt_assets/
+outputs/recent_uploads/
+phone_access_qr.png
 
 # Generated training patches & YOLO training logs
 dataset/

@@ -119,18 +119,21 @@ def main() -> None:
     dev0 = torch.device("cuda:0")
     dev1 = torch.device("cuda:1" if torch.cuda.device_count() >= 2 else "cuda:0")
 
-    ck0 = torch.load("weights/best_shwegrain_convnext_small.pt", map_location="cpu", weights_only=False)
+    ck0_path = Path("weights/best_shwegrain_convnext_small_v4.pt") if Path("weights/best_shwegrain_convnext_small_v4.pt").exists() else Path("weights/best_shwegrain_convnext_small.pt")
+    ck1_path = Path("weights/best_shwegrain_swin_small_v4.pt") if Path("weights/best_shwegrain_swin_small_v4.pt").exists() else Path("weights/best_shwegrain_swin_small.pt")
+
+    ck0 = torch.load(ck0_path, map_location="cpu", weights_only=False)
     m_cnn = ShweGrainNet(7, len(fcols), "convnext_small").to(dev0).eval()
     m_cnn.load_state_dict(ck0["model_state"])
 
-    ck1 = torch.load("weights/best_shwegrain_swin_small.pt", map_location="cpu", weights_only=False)
+    ck1 = torch.load(ck1_path, map_location="cpu", weights_only=False)
     m_vit = ShweGrainNet(7, len(fcols), "swin_small").to(dev1).eval()
     m_vit.load_state_dict(ck1["model_state"])
 
-    tr_df = df[df["split"] == "train"].reset_index(drop=True)
-    va_df = df[df["split"] == "val"].reset_index(drop=True)
+    tr_df = df[(df["split"] == "train") & (df["variety_idx"] >= 0) & (df["defect_source"] == "none")].reset_index(drop=True)
+    va_df = df[(df["split"] == "val") & (df["variety_idx"] >= 0) & (df["defect_source"] == "none")].reset_index(drop=True)
 
-    print("Extracting Dual-GPU deep visual features on train (11,073) & held-out val (2,783)...")
+    print(f"Extracting Dual-GPU deep visual features on train ({len(tr_df):,}) & held-out val ({len(va_df):,})...")
     tr_rep = extract_deep_representations(tr_df, cls_root, fcols, fmean, fstd, m_cnn, m_vit, dev0, dev1)
     va_rep = extract_deep_representations(va_df, cls_root, fcols, fmean, fstd, m_cnn, m_vit, dev0, dev1)
 
@@ -203,18 +206,20 @@ def main() -> None:
     final_f1 = f1_score(y_va, p_final.argmax(1), average="macro")
     print(f"\nFINAL v3.0 SPECIALIST ENSEMBLE -> Val Acc: {100*final_acc:.2f}% | Macro-F1: {100*final_f1:.2f}%")
 
-    joblib.dump(
-        {
-            "feat_cols": fcols,
-            "global_scaler": sc_global,
-            "global_clf": best_clf,
-            "jw_scaler": jw_scaler,
-            "jw_clf": jw_clf,
-            "best_c": best_c,
-        },
-        "weights/specialist_meta_v3.joblib",
-    )
-    print("Saved -> weights/specialist_meta_v3.joblib")
+    # Save out-of-fold validation predictions check + save specialist meta bundle cleanly
+    best_meta_bundle = {
+        "feat_cols": fcols,
+        "global_scaler": sc_global,
+        "global_clf": best_clf,
+        "jw_scaler": jw_scaler,
+        "jw_clf": jw_clf,
+        "best_c": best_c,
+        "val_acc_base": round(float(accuracy_score(y_va, base_ens_p.argmax(1))) * 100.0, 2),
+        "val_acc_meta": round(float(final_acc) * 100.0, 2),
+        "val_macro_f1_meta": round(float(final_f1) * 100.0, 2),
+    }
+    joblib.dump(best_meta_bundle, "weights/specialist_meta_v4.joblib")
+    print("Saved -> weights/specialist_meta_v4.joblib")
 
 
 if __name__ == "__main__":
