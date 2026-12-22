@@ -248,7 +248,7 @@ def main() -> None:
     text_box(
         s1, 5.65, 5.82, 7.05, 1.10,
         "Actual photo from our data collection setup: Shwebo Pawsan rice on a matte-black mat with a standard cm ruler.\n"
-        "Working prototype already trained on 13,856 local rice grains (105 trays across 7 Myanmar varieties).",
+        "Working prototype already trained on 16,145 local rice grains (129 trays across 7 varieties & 2 iPhones).",
         size=11.5, color=C_GRAY, italic=True,
     )
     add_notes(
@@ -256,7 +256,7 @@ def main() -> None:
         "(~20 sec)\n"
         "Hello everyone, respected judges. Our project is ShweGrain-AI, competing under Track 1: Computer Vision.\n"
         "That photo on the right is from our actual desk setup. Over the past week, we bought 7 local rice varieties from the market, "
-        "photographed 13,856 individual grains, and built an offline AI tool that checks broken rice percentage and detects when cheaper rice is mixed into expensive varieties."
+        "photographed 16,145 individual grains across 129 trays, and built an offline AI tool aligned with Myanmar Rice Federation specs that checks broken rice, small whole grains, and detects mixed cheaper varieties."
     )
 
     # =========================================================================
@@ -289,7 +289,7 @@ def main() -> None:
         ["Human Eye & Tweezers", "20 – 30 mins", "Low (Manual labor)", "Poor (especially long-grain mixes)"],
         ["Imported Lab Scanner", "< 1 min", "$15,000 – $40,000", "Limited to foreign calibration"],
         ["Basic OpenCV Rules", "~ 2 secs", "< $50", "Fails when grain lengths match"],
-        ["ShweGrain-AI (Ours)", "1.24 secs", "< $50 + Local PC", "Yes (7 local varieties, 92.6% acc)"],
+        ["ShweGrain-AI (Ours)", "~2.1 secs", "< $50 + Local PC", "Yes (7 local varieties, 95.8% acc)"],
     ]
     for r_i, row in enumerate(rows_data):
         for c_i, val in enumerate(row):
@@ -330,7 +330,7 @@ def main() -> None:
     text_box(s3, 4.55, 3.25, 0.55, 0.5, "→", size=28, color=C_GREEN_MID, bold=True, align=PP_ALIGN.CENTER)
 
     rect(s3, 5.15, 1.40, 3.85, 4.35, fill_color=C_OFFWHITE, line_color=C_GREEN_MID, line_pt=1.2, rounded=True)
-    text_box(s3, 5.30, 1.50, 3.55, 0.32, "2. AI Segmentation & Purity Output (1.24s)", size=12.5, color=C_GREEN_DARK, bold=True)
+    text_box(s3, 5.30, 1.50, 3.55, 0.32, "2. AI Segmentation & MRF Output (~2.1s)", size=12.5, color=C_GREEN_DARK, bold=True)
     place_img(s3, bench / "bench_2_annotated.jpg", 5.30, 1.88, 3.55, 3.70)
 
     # Right summary list
@@ -339,7 +339,7 @@ def main() -> None:
         [
             ("Green masks:", "Pure primary variety (whole grains)."),
             ("Red masks:", "Mixed-in foreign rice varieties caught automatically."),
-            ("Yellow masks:", "Broken grains (<75% of reference length under ISO 7301)."),
+            ("Yellow & Blue masks:", "Yellow = fractured broken; Blue = intact mini/small whole (not broken)."),
             ("100% Offline:", "No cloud API needed—runs locally on our PC or laptop."),
         ],
         size=12.8, gap=12,
@@ -348,8 +348,8 @@ def main() -> None:
     rect(s3, 0.65, 5.95, 12.03, 0.88, fill_color=C_GREEN_PALE, line_color=C_GREEN_MID, line_pt=0.8, rounded=True)
     text_box(
         s3, 0.85, 6.08, 11.6, 0.65,
-        "Outputs produced automatically:  Variety Purity (% by count & estimated grain weight)   |   Broken & Chalky %   |   "
-        "Estimated Kyat Loss per 108-lb Bag   |   Burmese Milling Advice & Printable QR PDF Sheet",
+        "Outputs produced automatically:  Variety Purity (Count & Weight %)   |   MRF 5%–25% Grade Check (2/3 & 3/4 Basis)   |   "
+        "Small Whole vs Broken   |   Est. MMK Bag Loss & Printable QR PDF Certificate",
         size=12.0, color=C_GREEN_DARK, bold=True,
     )
     add_notes(
@@ -367,7 +367,7 @@ def main() -> None:
     set_bg(s4)
     slide_header(
         s4,
-        "Building Our Own Myanmar Rice Dataset (13,856 Grains)",
+        "Building Our Own Myanmar Rice Dataset (16,145 Grains)",
         "No public dataset exists for domestic Myanmar rice varieties, so we photographed and built one from scratch",
         4,
     )
@@ -378,8 +378,8 @@ def main() -> None:
         s4, 0.65, 4.48, 6.0, 2.4,
         [
             ("7 local varieties bought from market:", "Shwebo Pawsan, Jasmine Fragrant, Magyamtaw, Manaw Thukha, Yat-90, Glutinous Rice, and Wungyi Rice."),
-            ("105 fresh-scoop photos (15 per variety):", "We swept the mat clean after every shot so the exact same grains were never photographed twice."),
-            ("Strict photo-level split (zero data leakage):", "12 trays per variety for training (11,073 grains) and 3 completely separate trays per variety for validation (2,783 grains)."),
+            ("129 multi-iPhone trays (282 real broken):", "105 iPhone 15 Plus + 18 valid iPhone 14 + 6 real broken-rice trays, swept clean after every shot with MD5 duplicate guarding."),
+            ("Strict tray-level split (zero data leakage):", "12,617+ training grains and 3,417 unseen validation grains (2,788 iPhone 15 Plus + 629 iPhone 14)."),
         ],
         size=12.5, gap=10,
     )
@@ -398,7 +398,7 @@ def main() -> None:
         s4,
         "(~35 sec)\n"
         "We couldn't just download a dataset from Kaggle because local varieties like Shwebo Pawsan, Magyamtaw, Wungyi, and Yat-90 aren't in any public dataset.\n"
-        "So we bought all 7 varieties ourselves and took 15 fresh-scoop 12-megapixel photos per variety—giving us 13,856 individual grain crops. "
+        "So we bought all 7 varieties ourselves and took 129 fresh-scoop 12-megapixel photos across two iPhones—giving us 16,145 individual grain crops with MD5 duplicate guarding. "
         "We split train and validation strictly by tray photo so there is zero data leakage.\n"
         "Also, our code reads the millimeter ticks on the ruler using a 1D Fourier Transform to calibrate exact millimeter size and white balance—and even has a fallback if no ruler is in the picture."
     )
@@ -417,7 +417,7 @@ def main() -> None:
 
     steps = [
         ("Step 1: Scale & Illumination", "Pyramid background subtraction removes lamp glare on the black mat; ruler locks px/mm & white balance."),
-        ("Step 2: Grain Segmentation", "YOLOv11s-Seg (95.8% mask precision) + concavity watershed splits touching grains; PCA rotates each grain upright."),
+        ("Step 2: Grain Segmentation", "YOLOv11s-Seg (95.8% mask precision) + Voronoi splitter (was_split contact tracking) & PCA alignment."),
         ("Step 3: Dual-View Grain Crop", "Each 224×224 image pairs [True-Scale Full Grain] on the left with [1:1 CLAHE Endosperm Zoom] on the right."),
         ("Step 4: CNN + ViT Ensemble", "ConvNeXt-Small (GPU 0) + Swin-Small Transformer (GPU 1) + 22 physical features predict variety & broken status."),
     ]
@@ -434,7 +434,7 @@ def main() -> None:
         s5, 0.82, 4.42, 5.48, 2.25,
         [
             ("Same-size problem:", "Jasmine (7.2 mm), Wungyi (7.3 mm), Yat-90 (7.4 mm), and Magyamtaw (7.0 mm) have nearly identical dimensions."),
-            ("78.1% ceiling:", "Even feeding 22 handcrafted OpenCV shape, color, and Sobel texture features into Gradient Boosted Trees topped out at 78.08%."),
+            ("82.2% ceiling:", "Even feeding 22 handcrafted OpenCV shape, color, and Sobel texture features into Gradient Boosted Trees topped out at 82.18%."),
         ],
         size=12.0, gap=10, lead_color=C_RED,
     )
@@ -445,7 +445,7 @@ def main() -> None:
         s5, 6.92, 4.42, 5.55, 2.25,
         [
             ("Dual-View 224×224 Patch:", "A normal square crop was 80% empty black background. Putting a 1:1 native zoom on the right side let the CNN see internal chalk streaks clearly."),
-            ("Contrastive Loss + Two Architectures:", "Combining ConvNeXt (local texture) and Swin Transformer (global shape) pushed accuracy up by +14.55%."),
+            ("Contrastive Loss + Two Architectures:", "Combining ConvNeXt (local texture) and Swin Transformer (global shape) with 4× TTA pushed accuracy up by +13.66%."),
         ],
         size=12.0, gap=10, lead_color=C_GREEN_DARK,
     )
@@ -454,9 +454,9 @@ def main() -> None:
         "(~45 sec)\n"
         "A fair technical question is: why do you need deep learning instead of simple OpenCV contour rules?\n"
         "We actually tested that! If you only compare round Shwebo Pawsan against long rice, length works. "
-        "But four of our varieties—Jasmine, Wungyi, Magyamtaw, and Yat-90—are all around 7 millimeters long. When we trained a Gradient Boosted Tree on 22 OpenCV shape and color features, it stalled at 78.08%.\n"
+        "But four of our varieties—Jasmine, Wungyi, Magyamtaw, and Yat-90—are all around 7 millimeters long. When we trained a Gradient Boosted Tree on 22 OpenCV shape and color features, it stalled at 82.18%.\n"
         "What solved it was creating our Dual-View 224x224 input: the left half keeps true physical scale, while the right half gives a 1:1 zoomed view of the grain's internal starch texture. "
-        "Training ConvNeXt-Small and Swin Transformer together jumped validation accuracy by 14.5 percentage points."
+        "Training ConvNeXt-Small and Swin Transformer together jumped validation accuracy by 13.66 percentage points."
     )
 
     # =========================================================================
@@ -466,8 +466,8 @@ def main() -> None:
     set_bg(s6)
     slide_header(
         s6,
-        "Experimental Results on 2,783 Unseen Validation Grains",
-        "Trained locally on our PC (RTX 4070 12GB + RTX 4060 Ti 16GB) and tested on 21 held-out trays",
+        "Experimental Results on 3,417 Unseen Validation Grains",
+        "Trained on RTX 4070 + RTX 4060 Ti and validated across unseen iPhone 15 Plus (95.80%) & iPhone 14 (96.03%) trays",
         6,
     )
 
@@ -477,17 +477,17 @@ def main() -> None:
     rect(s6, 0.65, 5.88, 12.03, 1.00, fill_color=C_OFFWHITE, line_color=C_LINE, rounded=True)
     text_box(
         s6, 0.85, 5.98, 11.65, 0.82,
-        "Where it performs best:  Shwebo Pawsan (99.5%), Glutinous Rice (99.2%), Yat-90 (96.6%), Broken-Grain F1 (96.38%), Jasmine vs. Yat-90 separation (99.8%).\n"
-        "Honest limitation we found:  Jasmine vs. Wungyi shows ~15% overlap under top lighting because both are translucent fragrant sister varieties.",
+        "All 7 varieties >90% F1:  Shwebo Pawsan (99.9%), Glutinous (99.5%), Yat-90 (98.0%), Manaw Thukha (96.5%), Magyamtaw (95.0%), Wungyi (91.8%), Jasmine (90.3%).\n"
+        "Cross-camera gap: only 0.23% (iP15+: 95.80% vs iP14: 96.03%). Remaining overlap: ~10.5% Jasmine→Wungyi under top-down light.",
         size=11.6, color=C_INK,
     )
     add_notes(
         s6,
         "(~40 sec)\n"
-        "Here are the numbers on 2,783 completely unseen validation grains.\n"
-        "On the left chart, OpenCV plus GBDT scored 78.1%, while our combined ConvNeXt and Swin model reached 92.63%, and broken-grain detection reached 96.4% F1.\n"
-        "Looking at the confusion matrix on the right, Shwebo Pawsan hits 99.5%, Glutinous rice 99.2%, and Yat-90 96.6%. Most importantly, confusion between expensive Jasmine and cheap Yat-90 is only 0.2%.\n"
-        "To be transparent, the one pair that still overlaps around 15% is Jasmine versus Wungyi, because both are translucent fragrant long-grain varieties—and I'll share how we plan to improve lighting for that next."
+        "Here are the numbers on 3,417 completely unseen validation grains across two smartphones.\n"
+        "On the left chart, OpenCV plus GBDT scored 82.2%, while our combined ConvNeXt and Swin v4.0 ensemble reached 95.84% (95.85% Macro-F1), with broken-grain F1 at 92.3%.\n"
+        "Every single variety now exceeds 90% F1—Shwebo Pawsan 99.9%, Glutinous 99.5%, Yat-90 98.0%. Cross-camera accuracy stayed consistent: 95.80% on iPhone 15 Plus and 96.03% on iPhone 14.\n"
+        "To be transparent, ~10.5% overlap remains between translucent Jasmine and Wungyi under top-down lighting—which our diffused backlight LED box will reduce next."
     )
 
     # =========================================================================
@@ -507,21 +507,21 @@ def main() -> None:
             "Test A: Same-Length Mix",
             "Hand-counted: 70 Jasmine + 30 Yat-90",
             bench / "bench_1_annotated.jpg",
-            "Detected 100/100 grains.\nCaught 31 Yat-90 grains (31%)!\nEst. buyer loss: ~21,800 Ks / bag.",
+            "Detected 100/100 grains.\nCaught EXACT 30 Yat-90 grains!\nEst. buyer loss: ~21,337 Ks / bag.",
             C_RED,
         ),
         (
             "Test B: Shwebo Adulteration",
             "Hand-counted: 80 Shwebo + 30 Yat-90",
             bench / "bench_2_annotated.jpg",
-            "Detected 110 grains.\nCounted 80 Shwebo + 30 Yat-90!\nEst. buyer loss: ~21,100 Ks / bag.",
+            "Detected 110 grains.\nEXACT 80 Shwebo + 30 Yat-90!\nEst. buyer loss: ~21,850 Ks / bag.",
             C_RED,
         ),
         (
             "Test C: Broken Rice Grading",
             "Hand-counted: 85 Whole + 15 Broken",
             bench / "bench_3_annotated.jpg",
-            "Detected 100/100 grains (100% pure).\nFound 14 broken grains (14% vs 15%).\nGrade: Export Standard 15% Broken.",
+            "100% pure Shwebo!\n9 fractured broken + 5 mini whole.\nMRF 2/3 broken: 4.0% (Grade 5%).",
             C_GREEN_DARK,
         ),
     ]
@@ -610,7 +610,7 @@ def main() -> None:
     bullet_list(
         s9, 6.95, 2.08, 5.5, 4.45,
         [
-            ("Adding dedicated defect classes:", "Right now broken grains are trained end-to-end (96.4% F1), while yellow/damaged grains use LAB color thresholds. We are photographing paddy husks, stones, and yellow grains next."),
+            ("Adding dedicated defect classes:", "Right now broken grains are trained end-to-end (92.3% F1), while yellow/red/damaged use MRF LAB thresholds. We are photographing paddy husks, stones, small whole, and yellow grains next."),
             ("Cross-phone &backlight testing:", "Adding iPhone 14 & Android samples plus diffused backlighting to better separate translucent Jasmine vs. Wungyi."),
             ("Modular roadmap (Pulses & NIR):", "Same box can load weights for Matpe & Mung Beans, and optionally connect a low-cost AS7263 NIR sensor for moisture/aged-rice checks."),
         ],
@@ -640,7 +640,7 @@ def main() -> None:
     stbl = sched_shape.table
     sched_rows = [
         ["Timeline", "Status", "Key Engineering Tasks & Deliverables"],
-        ["Dec 14 – Dec 23, 2026", "Completed ✓", "Collected 13,856-grain dataset (7 varieties), trained ConvNeXt + Swin + YOLOv11-Seg on Dual GPUs, built offline web app & demo video."],
+        ["Dec 14 – Dec 22, 2026", "Completed ✓", "16,145-grain multi-iPhone dataset (129 trays), v4.0 ConvNeXt+Swin+YOLOv11-Seg (95.84% acc), MRF compliance & Small-Whole web app, Release v2.0.0."],
         ["Dec 24 – Jan 5, 2027", "Next Step", "Add multi-class defect photos (yellow/damaged, chalky, paddy/foreign matter) and cross-phone samples (iPhone 14 / Android)."],
         ["Jan 6 – Jan 15, 2027", "Hardware Build", "Build portable matte-black diffused-LED inspection box and export quantized FP16 weights for fast laptop demo."],
         ["Jan 16 – Jan 21, 2027", "Final Showcase", "Blind accuracy testing on unseen market bags and live hands-on demonstration at Naypyitaw (NSPU)."],

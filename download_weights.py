@@ -1,5 +1,5 @@
 """
-Download trained ShweGrain-AI deep ensemble weights from GitHub Release v1.0.0.
+Download trained ShweGrain-AI v4.0 deep ensemble weights from GitHub Release v2.0.0.
 Run once after cloning on a new machine:
     python download_weights.py
 """
@@ -9,7 +9,7 @@ from __future__ import annotations
 import urllib.request
 from pathlib import Path
 
-RELEASE_BASE = "https://github.com/YHNaing/ShweGrain-AI/releases/download/v1.0.0"
+RELEASE_BASE = "https://github.com/YHNaing/ShweGrain-AI/releases/download/v2.0.0"
 
 WEIGHT_FILES = [
     ("best_shwegrain_convnext_small.pt", 180_000_000),

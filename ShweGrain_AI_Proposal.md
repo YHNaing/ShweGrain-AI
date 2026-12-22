@@ -2,122 +2,111 @@
 **AI Innovation Challenge and Technology Showcase, 2027**
 *(Lancang - Mekong Cooperation Special Fund Project)*
 
----
-
-## ၃၀ စက္ကန့်အတွင်း Idea ရှင်းပြရန် (Elevator Pitch for Teammates & Teachers)
-မြန်မာ့ဆန်နှင့် ပဲမျိုးစုံ ပြည်တွင်း/ပြည်ပ ရောင်းဝယ်ရေးတွင် ဆန်ကွဲပါဝင်နှုန်း၊ ပျက်စီးစေ့နှင့် **တန်ဖိုးကြီး `ရွှေဘိုပေါ်ဆန်း` ထဲသို့ တန်ဖိုးနည်းဆန် ရောနှောထားမှု (`Variety Adulteration`)** တို့ကို လူ့မျက်စိဖြင့် စစ်ဆေးနေရသဖြင့် အချိန်ကြာပြီး အငြင်းပွားမှုများ ဖြစ်ပေါ်နေပါသည်။ နိုင်ငံခြားထုတ် Optical Grain Analyzer စက်ကြီးများမှာလည်း **$15,000 မှ $40,000** အထိ ဈေးကြီးသဖြင့် ပြည်တွင်း SME ဆန်စက်နှင့် ပွဲရုံများ မသုံးနိုင်ပါ။
-
-**`ShweGrain-AI`** သည် **$50 အောက်** ကုန်ကျသည့် Controlled-LED Imaging Box + Camera နှင့် **3-Stage Deep Learning (`YOLOv11-Seg` + `Fine-Grained Metric Learning` + `Offline Burmese LLM`)** ကို ပေါင်းစပ်ပြီး **၁.၅ စက္ကန့်အတွင်း** ဆန်/ပဲ အစေ့ ၃၀၀ ကျော်ကို တစ်စေ့ချင်း အရည်အသွေးခွဲခြားကာ ဆန်ရောနှောမှု `%` နှင့် Export Grade Certificate ကို အင်တာနက်မလိုဘဲ (100% Offline) ထုတ်ပေးနိုင်သည့် AI စနစ် ဖြစ်ပါသည်။
+* **GitHub Repository:** https://github.com/YHNaing/ShweGrain-AI
+* **Trained Model Release (`v4.0`):** https://github.com/YHNaing/ShweGrain-AI/releases/tag/v2.0.0
+* **Grading Reference Standard:** [Myanmar Rice Federation (MRF)](https://www.myanmarricefederation.org/rice-specification/) & `ISO 7301`
 
 ---
 
 ## 1. Project Title
 * **English:** `ShweGrain-AI: Deep Learning-Based Myanmar Rice Quality Grading and Variety Adulteration Inspection System`
-* **မြန်မာ:** `ShweGrain-AI` — Deep Learning နည်းပညာသုံး မြန်မာ့ဆန် အရည်အသွေးခွဲခြားခြင်းနှင့် အမျိုးအစားရောနှောမှု စစ်ဆေးရေး အထောက်အကူပြုစနစ်
+* **မြန်မာ:** `ShweGrain-AI (ရွှေသီးနှံ AI)` — Deep Learning နည်းပညာသုံး မြန်မာ့ဆန် အရည်အသွေးခွဲခြားခြင်းနှင့် အမျိုးအစားရောနှောမှု စစ်ဆေးရေး အထောက်အကူပြုစနစ်
 
 ## 2. Selected Track and Sub-field
 * **Selected Track:** Track 1 — AI Only
-* **Sub-field:** `Computer Vision & Video Analytics` *(Cross-domain Impact: Digital Economy & Agricultural Trade)*
+* **Sub-field:** `Computer Vision` *(Application: Agriculture & Rice Quality Inspection)*
 
 ## 3. Project Background / Problem Statement
-မြန်မာနိုင်ငံ၏ Digital Economy နှင့် မဲခေါင်ဒေသတွင်း (Lancang-Mekong) နယ်စပ်ကုန်သွယ်ရေးတွင် ဆန်စပါး (`Rice`) နှင့် ပဲမျိုးစုံ (`Pulses` — မတ်ပဲ၊ ပဲတီစိမ်း) သည် အဓိက ပို့ကုန်များ ဖြစ်ပါသည်။ သို့သော် လက်ရှိ အရည်အသွေးစစ်ဆေးမှု ကွင်းဆက်တွင် အောက်ပါ အဓိကပြဿနာ (၃) ရပ် ကြုံတွေ့နေရပါသည် —
+မြန်မာနိုင်ငံ၏ ဆန်စက်၊ ပွဲရုံ၊ ကုန်စည်ဒိုင်နှင့် မဲခေါင်ဒေသတွင်း (Lancang-Mekong) နယ်စပ်ကုန်သွယ်ရေးတွင် အောက်ပါ အဓိကပြဿနာ (၃) ရပ် ကြုံတွေ့နေရပါသည် —
 
 1. **လူ့မျက်စိဖြင့် စစ်ဆေးနေရသဖြင့် အချိန်ကြာခြင်းနှင့် စံနှုန်းမတူညီခြင်း (Manual & Subjective Grading):**
-   ဆန်စက်၊ ပွဲရုံနှင့် ကုန်စည်ဒိုင်များတွင် ဆန်ကွဲပါဝင်နှုန်း (`Broken Rice %`)၊ ဗိုက်ဖြူစေ့ (`Chalkiness`)၊ အဝါ/ပိုးစားစေ့ (`Damaged/Discolored Grains`) နှင့် အမှိုက်/စပါးလုံး (`Foreign Matter`) တို့ကို လူ့မျက်စိနှင့် ဇာဂနာသုံး၍ ရေတွက်စစ်ဆေးနေရသဖြင့် နမူနာတစ်ခုလျှင် မိနစ် (၂၀) မှ (၃၀) ခန့် ကြာမြင့်ပြီး ရောင်းသူနှင့် ဝယ်သူကြား ဈေးနှုန်းအငြင်းပွားမှုများ မကြာခဏ ဖြစ်ပေါ်နေပါသည်။
-2. **ပြည်ပထုတ် စက်ကြီးများ ဈေးနှုန်းအဆမတန် ကြီးမြင့်ခြင်း (Prohibitive Hardware Cost):**
-   ဂျပန်နှင့် ဥရောပထုတ် Commercial Optical Grain Scanner စက်များ (ဥပမာ Satake, Kett, Foss) သည် တစ်လုံးလျှင် **$15,000 မှ $40,000** ခန့် ကုန်ကျသဖြင့် မြန်မာနိုင်ငံရှိ အသေးစားနှင့် အလတ်စား (SME) ဆန်စက်၊ ပဲခွဲစက်နှင့် တောင်သူအစုအဖွဲ့ ၉၉% လက်လှမ်းမမီပါ။
-3. **ဆန်အမျိုးအစား ရောနှောရောင်းချမှုကို သာမန်မျက်စိဖြင့် စစ်ဆေးရန် ခက်ခဲခြင်း (Variety Adulteration Problem):**
-   ဈေးကွက်တန်ဖိုးမြင့် `ရွှေဘိုပေါ်ဆန်း` ကဲ့သို့ အထူးတန်းဝင် ဆန်များထဲသို့ ပုံသဏ္ဌာန်ဆင်တူပြီး ဈေးနှုန်းထက်ဝက်ခန့် သက်သာသော `ဧည့်မထ` သို့မဟုတ် အခြားဆန်များ ရောနှောမှု (`10%–30% Adulteration`) ကို သာမန်မျက်စိဖြင့်လည်းကောင်း၊ ရိုးရိုး Rule-based Image Processing (`OpenCV` အလျား/အနံ တိုင်းတာမှု) ဖြင့်လည်းကောင်း တိကျစွာ ခွဲခြားနိုင်ခြင်း မရှိပါ။
+   ဆန်ကွဲ (`Broken %`)၊ ဗိုက်ဖြူ (`Chalky`)၊ အဝါ/အနီစင်း/ပျက်စီးစေ့များနှင့် ရောနှောဆန်များကို လက်နှင့် ဇာဂနာသုံး၍ ရေတွက်နေရသဖြင့် နမူနာတစ်ခုလျှင် **၂၀–၃၀ မိနစ်** ကြာမြင့်ပြီး ရောင်းသူ/ဝယ်သူကြား ဈေးနှုန်းအငြင်းပွားမှုများ ဖြစ်ပေါ်နေပါသည်။
+2. **ပြည်ပထုတ် စက်ကြီးများ ဈေးနှုန်းအဆမတန် ကြီးမြင့်ခြင်း (Prohibitive Equipment Cost):**
+   Satake, Kett, Foss ကဲ့သို့ ပြည်ပ Commercial Optical Grain Analyzer စက်ကြီးများသည် တစ်လုံးလျှင် **$15,000 မှ $40,000** ကုန်ကျသဖြင့် ပြည်တွင်း SME ဆန်စက်နှင့် ပွဲရုံ ၉၉% လက်လှမ်းမမီပါ။
+3. **အရွယ်တူ ဆန်အမျိုးအစား ရောနှောရောင်းချမှု (Same-Length Variety Adulteration):**
+   တစ်အိတ် ~**185,000 MMK** တန် `ရွှေဘိုပေါ်ဆန်းမွှေး` သို့မဟုတ် ~**145,000 MMK** တန် `စံပယ်ဆန်မွှေး` ထဲသို့ ~**88,000 MMK** တန် `ရက် ၉၀` ကို ၂၀%–၃၀% ရောနှောပါက တစ်အိတ်လျှင် **21,000+ MMK** (အိတ် ၁၀၀ လျှင် **2.1M+ MMK**) နစ်နာပါသည်။ `စံပယ် (7.23 mm)` နှင့် `ရက် ၉၀ (7.41 mm)` အလျားတူနေသဖြင့် သာမန်မျက်စိနှင့် ရိုးရိုး `OpenCV` အလျား/အနံ စည်းမျဉ်းများဖြင့် တိကျစွာ မခွဲခြားနိုင်ပါ။
 
 ## 4. Project Objectives
-1. ဆန်နှင့် ပဲနမူနာ တစ်ကြိမ်တင်ရုံဖြင့် အစေ့ပေါင်း (၂၀၀) မှ (၅၀၀) အထိကို **၂ စက္ကန့်အောက်** အချိန်အတွင်း တစ်စေ့ချင်း Pixel အတိအကျ ခွဲထုတ်စစ်ဆေးနိုင်သော `Instance Segmentation` မော်ဒယ် တည်ဆောက်ရန်။
-2. ဆန်ကောင်း (`Head Rice`)၊ ဆန်ကွဲ (`Broken`)၊ ဗိုက်ဖြူ (`Chalky`)၊ ပျက်စီး/အရောင်ပျက်စေ့ (`Damaged`) နှင့် အမျိုးအစားရောနှောမှု (`Variety Adulteration %`) တို့ကို **Accuracy > 95%** ဖြင့် ခွဲခြားပေးနိုင်သော `Fine-Grained Deep Learning Classifier` တည်ဆောက်ရန်။
-3. မြန်မာနိုင်ငံ၏ ဒေသရင်း ဆန်နှင့် ပဲမျိုးကွဲများ ပါဝင်သော **Original Myanmar Grain Benchmark Dataset** (အစေ့ပုံပေါင်း ၂၅,၀၀၀+) ကို ကိုယ်တိုင်ဖန်တီးတည်ဆောက်ရန်။
-4. အင်တာနက်လိုင်း မလိုအပ်ဘဲ **100% Offline** အလုပ်လုပ်နိုင်ပြီး မြန်မာဘာသာဖြင့် အရည်အသွေးစစ်ဆေးချက် အစီရင်ခံစာ (`Digital Export Grade Certificate`) ထုတ်ပေးနိုင်သော တန်ဖိုးနည်း (**$50 အောက်**) `Human-in-the-Loop Decision-Support Prototype` ဖန်တီးရန်။
+1. Smartphone ဓာတ်ပုံ (`.HEIC` / `.JPG`) တစ်ပုံတည်းမှ ဆန်စေ့ `100–200+` စေ့ကို **~2 စက္ကန့်အတွင်း** Calibration၊ Segmentation နှင့် Quality Grading လုပ်ပေးနိုင်သော **100% Offline Deep Learning Pipeline** တည်ဆောက်ရန်။
+2. ဖုန်းကင်မရာမတူညီသော Unseen Validation Trays များပေါ်တွင် မြန်မာ့ဆန်မျိုးကွဲ (၇) မျိုးကို **>95% Accuracy** ဖြင့် ခွဲခြားပြီး အရွယ်တူ ရောနှောဆန် (`စံပယ်` vs `ရက် ၉၀`) ကို တိကျစွာ ဖော်ထုတ်ရန်။
+3. ဆန်ကွဲအရွယ်အစားနှင့် ချို့ယွင်းချက် စံနှုန်းများကို **တရားဝင် Myanmar Rice Federation (MRF)** ပို့ကုန်စံနှုန်း (`5%`, `10%`, `15%`, `25%` grades; `2/3` & `ISO 7301 3/4` basis) နှင့် တိုက်ရိုက်ချိတ်ဆက်ရန်။
+4. **$50 အောက်** (ပြည်တွင်းထုတ် Matte-black LED Box + Laptop) ကုန်ကျပြီး `Grad-CAM` သက်သေပြချက်၊ ၁၀၈ ပေါင်တစ်အိတ် တန်ဖိုးတွက်ချက်မှု (MMK) နှင့် QR PDF Certificate ထုတ်ပေးနိုင်သော **`Human-in-the-Loop Decision-Support Prototype`** ဖန်တီးရန်။
 
 ## 5. Proposed Solution
-**`ShweGrain-AI`** သည် ဈေးသက်သာသော Controlled-Lighting Imaging Box (အလင်းရောင် ထိန်းညှိထားသော အောက်ခံအနက်ရောင် LED Box နှင့် High-Resolution Smartphone/USB Camera) ကို ခေတ်မီ **3-Stage Deep Learning Pipeline** နှင့် ချိတ်ဆက်ထားသည့် Software + Portable Optical Setup ဖြစ်ပါသည်။
+**`ShweGrain-AI`** သည် အောက်ခံအနက်ရောင် LED ဗန်းပေါ်သို့ ဆန်လက်တစ်ဆုပ်စာ (`~100–200` စေ့) ဖြန့်ချပြီး ပေတံဘေးနားထားကာ Smartphone ဖြင့် တစ်ချက်ရိုက်တင်လိုက်ရုံဖြင့် အင်တာနက်မလိုဘဲ အောက်ပါအချက်များကို **~2.1 စက္ကန့်** အတွင်း ထုတ်ပေးပါသည် —
+* **Color-Coded Instance Masks:** အစိမ်း (`Whole`), အပြာ (`Small Whole — မကျိုး အစေ့အသေး`), အနီ (`Foreign Mixed-In Variety`), အဝါ (`Broken Fractured`), လိမ္မော် (`Yellow / Damaged / Red-Streaked`) နှင့် `Spacebar` နှိပ်၍ မူရင်းပုံနှင့် တိုက်ရိုက်ယှဉ်ကြည့်နိုင်မှု။
+* **MRF Official Specification Compliance Panel:** `Paw San (P)`, `Emata (E)`, `Emata/Zeera (E/Z)`, `Nga Sein (N)`, `Glutinous (G)` အုပ်စုခွဲခြားမှုနှင့် `5%/10%/15%/25%` Grade အလိုက် `PASS / EXCEEDS` ဇယား (ကင်မရာဖြင့် မတိုင်းနိုင်သော `Moisture ≤14.0%`, `Paddy pcs/kg`, `Foreign Matter ≤0.5%` တို့ကို **`LAB / MANUAL`** အဖြစ် ရိုးသားစွာ ဖော်ပြထားပါသည်)။
+* **Interactive Explainability & Trade Records:** Click-any-grain `1:1` microscope + live `Grad-CAM` Heatmap၊ နေ့စဉ်ပေါက်ဈေး ပြင်ဆင်တွက်ချက်နိုင်သော MMK Bag Loss Calculator၊ Excel CSV Export နှင့် QR-Verified MRF PDF Certificate။
 
-အသုံးပြုသူ (ဆန်စက်ပိုင်ရှင်၊ ကုန်သည်၊ အရည်အသွေးစစ်ဆေးရေးမှူး) သည် ဆန် သို့မဟုတ် ပဲ လက်တစ်ဆုပ်စာကို Inspection Tray ပေါ် ဖြန့်ချပြီး ခလုတ်တစ်ချက် နှိပ်လိုက်ရုံဖြင့် —
-* ကင်မရာမြင်ကွင်းရှိ အစေ့တိုင်းကို အရည်အသွေးအလိုက် အရောင် (`Color-coded Segmentation Masks`) ခွဲခြားပြသပေးခြင်း၊
-* အလေးချိန်အချိုးအစား ခန့်မှန်းချက်ဖြင့် `Head Rice %`, `Broken %`, `Chalky %`, `Damaged %` နှင့် `Variety Purity / Adulteration %` တို့ကို တွက်ချက်ပေးခြင်း၊
-* AI က မည်သည့်အချက်ပေါ် မူတည်၍ ဆန်ရောနှောမှု သို့မဟုတ် ချို့ယွင်းချက်ဟု ဆုံးဖြတ်ကြောင်း `Explainable AI (Grad-CAM Heatmap)` ဖြင့် ပွင့်လင်းမြင်သာစွာ ပြသပေးခြင်း၊
-* မြန်မာ့ပို့ကုန် စံချိန်စံညွှန်း (ဥပမာ *Export Grade 5% Broken, 15% Broken, Domestic Standard*) နှင့် ကိုက်ညီမှု ရှိ/မရှိ အကြံပြုချက်နှင့် QR Code ပါဝင်သော မြန်မာ/အင်္ဂလိပ် စစ်ဆေးချက်လက်မှတ် ထုတ်ပေးခြင်းတို့ကို လုပ်ဆောင်ပေးပါသည်။
+*(မှတ်ချက် — လူ၏ဆုံးဖြတ်ချက်ကို အစားထိုးခြင်း မဟုတ်ဘဲ စစ်ဆေးရေးမှူးနှင့် ကုန်သည်များအား မျက်မြင်သက်သေဖြင့် ကူညီပေးသော Human-in-the-Loop Decision-Support Prototype ဖြစ်ပါသည်။)*
 
-*(မှတ်ချက် — ဤစနစ်သည် လူ၏ဆုံးဖြတ်ချက်ကို အလိုအလျောက် အစားထိုးခြင်း မဟုတ်ဘဲ စစ်ဆေးရေးမှူးနှင့် ရောင်းသူ/ဝယ်သူများ မျက်မြင်သက်သေဖြင့် ပွင့်လင်းမြင်သာစွာ ဆုံးဖြတ်နိုင်ရန် ကူညီပေးသည့် Decision-Support Prototype ဖြစ်ပါသည်။)*
+## 6. AI Technology and Methodology (Proof of Real AI)
+ရိုးရိုး `OpenCV` + 22 Handcrafted Physical Features (`GBDT`) ဖြင့် စမ်းသပ်ရာ Unseen Validation Accuracy **`82.18%`** သာ ရရှိခဲ့ပြီး အရွယ်တူ ဆန်ရှည်များ (`စံပယ် 7.23 mm`, `ဝန်ကြီး 7.24 mm`, `ရက် ၉၀ 7.41 mm`) တွင် အမှားများခဲ့ပါသည်။ **`ShweGrain-AI v4.0`** Pipeline ဖြင့် **`95.84%` (`+13.66%` တိုးတက်မှု)** ရရှိထားပါသည် —
 
-## 6. AI Technology and Methodology
-
-### အဘယ်ကြောင့် သာမန် Programming / OpenCV ဖြင့် မလုံလောက်သနည်း? (True Role of AI)
-ရိုးရိုး `OpenCV` (`Thresholding`, `Watershed`, `Aspect-Ratio Rules`) သည် —
-1. ဆန်စေ့များ တစ်စေ့နှင့်တစ်စေ့ ထိကပ်နေချိန်တွင် အစေ့နှစ်စေ့ကို တစ်စေ့တည်းဟု မှားဖတ်ခြင်း၊
-2. မီးအလင်းပြန်မှု (`Specular Highlight`) ကို ဗိုက်ဖြူစေ့ (`Chalkiness`) ဟု မှားယွင်းသတ်မှတ်ခြင်း၊
-3. အရွယ်အစား ဆင်တူသော်လည်း အတွင်းသားဖွဲ့စည်းပုံ (`Micro-texture & Translucency`) ကွာခြားသည့် `ရွှေဘိုပေါ်ဆန်း` နှင့် ရောနှောဆန် (`ဧည့်မထ` / `ဧရာဝတီပေါ်ဆန်း`) တို့ကို လုံးဝ ခွဲခြားနိုင်စွမ်း မရှိခြင်းတို့ကြောင့် Deep Learning မော်ဒယ်များ မဖြစ်မနေ လိုအပ်ပါသည်။
-
-### 3-Stage Deep Learning Pipeline
-1. **Stage 1: High-Density Grain Instance Segmentation (`YOLOv11-Seg`)**
-   * High-resolution image ထဲရှိ ထိကပ်နေသော အစေ့ပေါင်း (၃၀၀+) ကို Pixel-level polygon masks အဖြစ် သီးခြားစီ ခွဲထုတ်ပါသည်။
-   * ရရှိလာသော Mask တစ်ခုချင်းစီကို `Principal Component Analysis (PCA)` ဖြင့် ဒေါင်လိုက်တည့်မတ် (`Canonical Orientation Alignment`) ပြီး Background ဖယ်ရှားကာ `224x224` single-grain patch အဖြစ် ထုတ်ယူပါသည်။
-2. **Stage 2: Fine-Grained Multi-Head Classification & Metric Learning (`ConvNeXt-Small` / `DINOv2` + `Supervised Contrastive Loss`)**
-   * ဆင်တူသော ဆန်မျိုးကွဲများကြားရှိ သိမ်မွေ့သော Micro-texture နှင့် အလင်းဖောက်နိုင်စွမ်း ကွာခြားချက်ကို သင်ယူနိုင်ရန် `Supervised Contrastive Learning (SupCon)` နှင့် `Cross-Entropy Loss` ပေါင်းစပ်၍ Multi-Head Network ကို လေ့ကျင့်ထားပါသည် —
-     * **Head 1 (Physical Quality & Defect Classification):** `Whole Sound Grain`, `Broken Grain` (အလျား < 75% of whole grain reference), `Chalky Grain`, `Discolored/Heat-Damaged`, `Pest-Damaged`, `Paddy/Foreign Matter`.
-     * **Head 2 (Variety Purity & Adulteration Head):** `Shwebo Pawsan`, `Ayeyarwady Pawsan`, `Emata`, `Manaw Thukha` စသည်ဖြင့် မျိုးကွဲစစ်မှန်မှုကို စစ်ဆေးပြီး ရောနှောပါဝင်နှုန်း (`Adulteration Ratio`) ကို တွက်ချက်ပါသည်။
-   * **Explainable AI (`Grad-CAM`):** သံသယရှိသော အစေ့များအပေါ် AI က အာရုံစိုက်ကြည့်ရှုခဲ့သည့် Feature နေရာများကို Heatmap ဖြင့် ပြသပေးပါသည်။
-3. **Stage 3: Offline Burmese AI Inspection Analyst (`Quantized Local LLM — Qwen2.5-7B-Instruct`)**
-   * Stage 1 နှင့် 2 မှ ထွက်ပေါ်လာသော Structured JSON Metrics များကို အခြေခံ၍ မြန်မာ့ပို့ကုန် စံချိန်စံညွှန်း ဇယား (`Rule-grounded Context`) နှင့် တိုက်ဆိုင်ကာ မြန်မာဘာသာဖြင့် အရည်အသွေး သုံးသပ်ချက်၊ ဆန်စက်ကြိတ်ခွဲမှု အကြံပြုချက်နှင့် PDF Inspection Certificate ကို Offline ထုတ်ပေးပါသည်။
+1. **Scale & Color Calibration (`1D-FFT` + Canonical `27.3 px/mm`):** ပေတံပေါ်ရှိ `1 mm` မျဉ်းစိတ်များကို `1D-FFT` ဖြင့်ဖတ်၍ `px/mm` နှင့် neutral White-Balance ညှိပေးပြီး (ပေတံမပါပါက biological minor-axis fallback သုံး၍) မည်သည့်ဖုန်း/အရွယ်အစားမဆို `27.3 px/mm` စံနှုန်းသို့ ပြန်ညှိပေးပါသည်။
+2. **Instance Segmentation (`YOLOv11s-Seg` + Voronoi Contact Splitter):** `YOLOv11s-Seg` (`95.8%` Mask Precision, `94.3%` Box mAP@50) နှင့် ဖြောင့်တန်းသန့်ရှင်းသော `EDT Voronoi` contact-cluster splitter (`was_split` flag ပါဝင်သဖြင့် ထိကပ်မျဉ်းကြောင့် ဆန်ကွဲအမှား မပြတော့ပါ)။
+3. **Dual-View `224×224` Patch + 22 Calibrated Features:** ဘယ်ဘက် `224×112` (`True-Scale 9.6×4.8 mm` ဆန်တစ်စေ့လုံးပုံ) နှင့် ညာဘက် `224×112` (`1:1 Native CLAHE Endosperm Macro`) + Physical/CIE-LAB/Core-vs-Rim Chalkiness/Sobel Striation Feature (၂၂) ခု။
+4. **Tri-Paradigm Hybrid Ensemble (`ConvNeXt-Small` + `Swin-Small` + `GBDT`):** `SupConLoss`, modality dropout (`12–20%`), mobile JPEG/blur & gamma augmentations, `ModelEMA`, **`4× Dual-Panel TTA`** နှင့် `Saerens Empirical Bayes` tray-mixture calibration။
+5. **Explainability (`Grad-CAM`) & Integrity Separation:** `ConvNeXt` Spatial Grad-CAM heatmap နှင့် အရွယ်သေးမကျိုးသော `Small Whole` အစေ့များကို `Broken` မှ ခွဲထုတ်ပေးသော tip/fracture integrity check။
 
 ## 7. System Architecture / Workflow
-1. **Input Acquisition:** Matte-black LED Tray ပေါ်ရှိ ဆန်/ပဲ နမူနာကို High-Res Camera ဖြင့် ရိုက်ကူးခြင်း။
-2. **Dense Segmentation (`GPU 1 / TensorRT`):** `YOLOv11-Seg` ဖြင့် အစေ့တစ်စေ့ချင်း Mask ခွဲထုတ်ပြီး `PCA Alignment` ဖြင့် တည့်မတ်ခြင်း။
-3. **Multi-Head Inference (`GPU 1 / TensorRT`):** `ConvNeXt / DINOv2` ဖြင့် Defect Class နှင့် Variety Purity ကို တစ်ပြိုင်နက် စစ်ဆေးပြီး `Grad-CAM` ထုတ်ယူခြင်း။
-4. **Statistical & Mass-Ratio Aggregation:** အစေ့အရွယ်အစား/ဧရိယာ အချိုးအစားပေါ် မူတည်၍ အလေးချိန်အခြေပြု ရာခိုင်နှုန်း (`Weight-estimated Grade %`) တွက်ချက်ခြင်း။
-5. **Offline Burmese Report (`GPU 2 / Local LLM`):** `Qwen2.5-7B` မှ မြန်မာဘာသာဖြင့် သုံးသပ်ချက်နှင့် QR Digital Inspection Certificate ထုတ်ပေးခြင်း။
+`Smartphone Photo (.HEIC/.JPG)` → `[1] 1D-FFT Scale, WB & 27.3 px/mm Norm` → `[2] YOLOv11s-Seg + Voronoi Split` → `[3] Dual-View 224×224 Patches & 22 Features` → `[4] Hybrid Ensemble (ConvNeXt-S GPU 0 + Swin-S GPU 1 + GBDT, 4× TTA)` → `[5] Saerens Mixture Prior + MRF Compliance & Small-Whole Engine` → `[6] Offline Bilingual UI, Grad-CAM, MMK Valuation, CSV & QR PDF Certificate`
+*(အသေးစိတ် Vector Diagram အား [ShweGrain_AI_System_Architecture.pdf](ShweGrain_AI_System_Architecture.pdf) တွင် ကြည့်ရှုနိုင်ပါသည်။)*
 
 ## 8. Data / Dataset and Source
-ပြိုင်ပွဲစည်းမျဉ်း (ဆ-၁၊ ဆ-၂၊ ဆ-၃) နှင့်အညီ Dataset ရင်းမြစ်နှင့် Open-source Model အသုံးပြုပုံကို အောက်ပါအတိုင်း ပွင့်လင်းတိကျစွာ ဖော်ပြအပ်ပါသည် —
+* **Original Self-Collected Myanmar Rice Dataset (100% ကိုယ်တိုင်ရိုက်ကူး):**
+  * ပြည်တွင်းဈေးကွက်မှ မြန်မာ့ဆန်မျိုးကွဲ **(၇) မျိုး** (`ရွှေဘိုပေါ်ဆန်းမွှေး`, `စံပယ်ဆန်မွှေး`, `မဂျမ်းတော`, `မနောသုခ`, `ရက် ၉၀`, `ကောက်ညှင်းဆန်`, `ဝန်ကြီးဆန်`) နှင့် ဆန်ကွဲအစစ်များပါဝင်သော **12MP `.HEIC` ဓာတ်ပုံ `129` ပုံ → ဆန်စေ့ပေါင်း `16,145` စေ့**।
+  * ဖုန်း (၂) မျိုး: `iPhone 15 Plus` (`105` base trays) + `iPhone 14` (`18` valid cross-camera trays + `6` real broken trays = `282` broken kernels).
+  * Automated **MD5 cross-folder duplicate guard** နှင့် strict **tray-level split** (Val = `3,417` known-variety grains: `2,788` iPhone 15 Plus + `629` iPhone 14) + ပြင်ပ လက်ဖြင့်ရေတွက်ထားသော `mixed_test` blind trays (၃) ခု।
+* **Open-Source Attribution:** `timm` ImageNet pretrained backbones (`convnext_small.fb_in22k_ft_in1k`, `swin_small_patch4_window7_224`), `Ultralytics YOLOv11s-Seg`, `PyTorch`, `OpenCV`, `Scikit-Learn`, `FastAPI`, `ReportLab`, နှင့် `MRF Rice Specification`။
 
-* **Primary Dataset (100% Self-Collected Original Myanmar Rice Benchmark Dataset):** ပြည်တွင်းဈေးကွက်မှ မြန်မာ့ဆန်မျိုးကွဲ (၇) မျိုး (`ရွှေဘိုပေါ်ဆန်းမွှေး`၊ `စံပယ်ဆန်မွှေး`၊ `မဂျမ်းတော`၊ `မနောသုခ`၊ `ရက် ၉၀`၊ `ကောက်ညှင်းဆန်`၊ `ဝန်ကြီးဆန်`) နှင့် ချို့ယွင်းချက်/ဆန်ကွဲ နမူနာများကို Controlled Matte-Black Optical Setup အောက်တွင် High-Resolution (`4032×3024`) ဖြင့် ကိုယ်တိုင်ရိုက်ကူးပြီး **ပုံပေါင်း (၁၀၅) ပုံမှ ဆန်စေ့ပေါင်း `13,791` စေ့** (`Train = 11,013`, `Held-Out Val = 2,778`) + လက်ဖြင့် အစေ့အတိအကျ ရေတွက်ရောနှောထားသော ပြင်ပစမ်းသပ်ပုံ (`Blind Mixed Benchmarks`) များ ပါဝင်သည့် 100% Original Dataset ကို တည်ဆောက်ပြီး ဖြစ်ပါသည်။ (Final Showcase အမီ အစေ့ပေါင်း `25,000+` အထိ ထပ်မံတိုးချဲ့သွားပါမည်။)
-* **Baseline Reference Dataset:** Open-source `UCI / Kaggle Rice Image Dataset` (Public Domain) ကို Baseline Architecture စမ်းသပ်နှိုင်းယှဉ်ရန်အတွက်သာ အသုံးပြုပါသည်။
-* **Open-Source Frameworks & Pre-trained Models Attribution:** `Ultralytics YOLOv11-Seg` နှင့် `timm ConvNeXt / DINOv2` Pre-trained Backbones များကို Transfer Learning အခြေခံအဖြစ် အသုံးပြုပြီး Custom Multi-Head Architecture၊ `SupCon Loss` နှင့် Myanmar Dataset ပေါ်တွင် အဖွဲ့မှ ကိုယ်တိုင် Fine-tuning ပြုလုပ်ပါသည်။ `Qwen2.5-7B-Instruct` (Apache 2.0) ကို Offline မြန်မာဘာသာ အစီရင်ခံစာ ထုတ်ပေးသည့် အပိုင်းတွင်သာ အသုံးပြုပါသည်။
+## 9. Working Prototype & Verified Results (`v4.0`)
+| Evaluation Metric (`3,417` Unseen Validation Grains) | Score |
+| :--- | :---: |
+| Classical OpenCV + 22-Feature GBDT Baseline | `82.18%` |
+| Solo `Swin-Small` Vision Transformer (`v4.0`) | `94.94%` |
+| Solo `ConvNeXt-Small` CNN (`v4.0`) | `95.70%` |
+| **Hybrid Ensemble (`v4.0`, `4× TTA`)** | **`95.84%` Acc / `95.85%` Macro-F1** |
+| Cross-Camera Consistency (`iPhone 15 Plus` vs `iPhone 14`) | **`95.80%` vs `96.03%`** (`0.23%` gap) |
+| Per-Variety F1 (All 7 Varieties > 90%!) | `Shwebo 99.90%`, `Glutinous 99.47%`, `Yat-90 98.03%`, `Manaw Thukha 96.49%`, `Magyamtaw 94.97%`, `Wungyi 91.75%`, `Jasmine 90.32%` |
+| Broken Rice F1 (`mix1.HEIC` unseen recall) | `92.33%` (`87.2%` strict fracture / `96.8%` size+NN) |
 
-## 9. Prototype / Expected Output
-1. **Portable Controlled-LED Inspection Box:** ပြင်ပအလင်းရောင် အနှောင့်အယှက် ကင်းစင်စေမည့် သယ်ဆောင်ရလွယ်ကူသော Matte-black LED စမ်းသပ်ဗန်း။
-2. **Real-Time Interactive Web Application (`FastAPI` + Modern Web UI):** Live Camera Capture / Upload၊ Color-coded Grain Masks၊ Interactive `Grad-CAM` Viewer နှင့် `Variety Adulteration Alert` Dashboard။
-3. **Bilingual Digital Inspection Certificate:** QR Code ပါဝင်သော မြန်မာ/အင်္ဂလိပ် PDF အရည်အသွေး စစ်ဆေးချက်လက်မှတ်။
-4. **Verified Working Prototype v2.0 Metrics (Achieved on 13,856-Grain Dataset):**
-   * `YOLOv11s-Seg v2` Dense Grain Segmentation: **Mask Precision `95.8%` (`Box mAP@50 = 94.3%`, `8.9 ms` GPU inference)**
-   * `ShweGrain-AI v2.0` Tri-Paradigm Dual-GPU Ensemble (`ConvNeXt-Small` + `Swin-Small Vision Transformer` + `22-Feature GBDT Metrology`) Held-Out 7-Variety Classification: **Overall Accuracy `92.60%` / Macro-F1 `92.58%`** (`ရွှေဘိုပေါ်ဆန်းမွှေး` **`99.5%`**, `ကောက်ညှင်းဆန်` **`99.2%`**, `ရက် ၉၀` **`96.6%`**, `မနောသုခ` **`93.7%`**, `ဝန်ကြီးဆန်` **`92.9%`**) နှင့် Broken Kernel Detection **F1 `96.38%`** (100% Offline; Classical OpenCV+GBDT Baseline `78.08%` ထက် **`+14.52%`** ပိုမိုတိကျကြောင်း Ablation Study ဖြင့် သက်သေပြပြီး).
+**External Blind Mixed Tests:**
+* `Jasmine (70) + Yat-90 (30)`: `100` grains → **exact `30` Yat-90**, `66` Jasmine, `4` Wungyi, **`0` broken** (`-21,337 MMK/bag`).
+* `Shwebo (80) + Yat-90 (30)`: `110` grains → **exact `80` Shwebo + `30` Yat-90**, **`0` broken** (`-21,850 MMK/bag`).
+* `Shwebo Whole (85) + Broken (15)`: `100` grains → **`100.0%` Shwebo**, `9` broken + `5` intact small whole (`MRF Grade 5%`).
+* Handheld Mobile Upload (`Magyamtaw + Wungyi`): `135` grains → **`78` Magyamtaw + `57` Wungyi (`0` false varieties)**.
 
 ## 10. Application and Benefits
-* **ဆန်စက်များ (`Rice Mills`):** ကြိတ်ခွဲနေစဉ် ဆန်ကွဲထွက်နှုန်းကို ချက်ချင်းသိရှိပြီး စက်ချိန်ညှိနိုင်သဖြင့် ဆုံးရှုံးမှု လျှော့ချနိုင်ခြင်း။
-* **ကုန်စည်ဒိုင်နှင့် ပို့ကုန်လုပ်ငန်းများ:** မိနစ် (၃၀) ကြာ စစ်ဆေးမှုကို စက္ကန့်ပိုင်းသို့ လျှော့ချပြီး ပွင့်လင်းမြင်သာသော အရောင်းအဝယ် စံနှုန်း ဖော်ဆောင်နိုင်ခြင်း။
-* **စားသုံးသူ ကာကွယ်ရေး:** တန်ဖိုးကြီး ပြည်တွင်းဆန်မျိုးကွဲများ (`ရွှေဘိုပေါ်ဆန်းမွှေး`၊ `စံပယ်ဆန်မွှေး`) အရည်အသွေးတုပ ရောနှောခံရခြင်းမှ ကာကွယ်ပေးခြင်း။
+* **SME ဆန်စက်များ:** ကြိတ်ခွဲချိန် ဆန်ကွဲနှင့် ဗိုက်ဖြူနှုန်းကို စက္ကန့်ပိုင်းအတွင်း သိရှိပြီး စက်ချိန်ညှိနိုင်ခြင်း။
+* **ကုန်စည်ဒိုင်နှင့် ပို့ကုန်လုပ်ငန်း:** မိနစ် (၃၀) ကြာ စစ်ဆေးမှုကို ~၂ စက္ကန့်သို့ လျှော့ချပြီး MRF `5%–25%` စံနှုန်းဖြင့် QR PDF Certificate ထုတ်ပေးနိုင်ခြင်း။
+* **စားသုံးသူ ကာကွယ်ရေး:** တန်ဖိုးကြီး `ရွှေဘိုပေါ်ဆန်း`၊ `စံပယ်` ဆန်များ ရောနှောတုပခံရခြင်းမှ ကာကွယ်နိုင်ခြင်း။
 
 ## 11. Innovation / Novelty
-1. **First Fine-Grained Variety Adulteration AI for Myanmar Rice:** သာမန် ဆန်ကွဲရေတွက်ခြင်းထက် ကျော်လွန်၍ အရွယ်အစားတူ ဆန်ရှည်မျိုးကွဲချင်း ရောနှောမှု (`စံပယ်ဆန်မွှေး` vs `ရက် ၉၀`) အပါအဝင် မြန်မာ့ဆန်မျိုးကွဲ (၇) မျိုးကို `ConvNeXt + Supervised Contrastive Learning + Empirical Bayes Calibration` ဖြင့် တိကျစွာ ခွဲခြားနိုင်ခြင်း။
-2. **1D-FFT Automatic Ruler Calibration & Original 13,791-Grain Dataset:** နိုင်ငံတကာတွင် မရှိသေးသော မြန်မာ့ဆန်မျိုးကွဲ (၇) မျိုး Dataset အသစ်နှင့် မည်သည့်ဖုန်းကင်မရာဖြင့် ရိုက်ကူးသည်ဖြစ်စေ ပေတံမှ `pixels/mm` ကို `1D-FFT` ဖြင့် အလိုအလျောက် ချိန်ညှိပေးနိုင်ခြင်း။
-3. **500x Cost Reduction:** **$25,000+** တန် ပြည်ပစက်ကြီးများ၏ လုပ်ဆောင်ချက်ကို **$50 အောက်** Portable Setup နှင့် 100% Offline Local GPU AI ဖြင့် အစားထိုးနိုင်ခြင်း။
+1. **Dual-View `224×224` Scale-Invariant Patch (`True-Scale` + `1:1 CLAHE Macro`)** နှင့် 22 morpho-optical features ပေါင်းစပ်မှု။
+2. **Original `16,145`-grain Multi-iPhone Myanmar Rice Dataset** (`MD5` duplicate guard + tray-level split)။
+3. **`1D-FFT` Ruler Calibration + Canonical `27.3 px/mm` Resampling + Voronoi `was_split` Contact Fix**။
+4. **Official MRF Export Specification Engine + `Small Whole` vs `Broken` Separation + `>300×` Cost Reduction (`<$50`)**။
 
-## 12. Technology Transfer / Commercialization Potential & Modular Scalability
-* Portable LED Box + Camera Kit ကို ပြည်တွင်း၌ ကျပ် (၁) သိန်းခွဲအောက်ဖြင့် ထုတ်လုပ်နိုင်ပြီး ဆန်စက်၊ ပွဲရုံနှင့် ပို့ကုန်ကုမ္ပဏီများသို့ Software Subscription / Offline License စနစ်ဖြင့် ချက်ချင်း ဈေးကွက်တင် ရောင်းချနိုင်ပါသည်။
-* **Modular Hardware & Crop Expansion:** စနစ်အား Modular Architecture ဖြင့် တည်ဆောက်ထားသဖြင့် အနာဂတ်တွင် **`AS7263` 6-Channel Near-Infrared (NIR) Spectral Sensor** တွဲဖက်၍ ဆန်အတွင်းသား အစိုဓာတ်/ဆန်ဟောင်း-ဆန်သစ် စစ်ဆေးခြင်းနှင့် မတ်ပဲ၊ ပဲတီစိမ်း၊ နှမ်း ကုန်စည်ဒိုင်များသို့ အလွယ်တကူ တိုးချဲ့ချိတ်ဆက်နိုင်ပါသည်။
+## 12. Technology Transfer / Commercialization & Modular Scalability
+* ပြည်တွင်း၌ ကျပ် `150,000` (`~$50`) အောက်ဖြင့် Matte-Black LED Inspection Box ထုတ်လုပ်ပြီး Offline Desktop License ဖြင့် ဆန်စက်နှင့် ပွဲရုံများတွင် ချက်ချင်း အသုံးပြုနိုင်ပါသည်။
+* **Modular Future Expansion:** `AS7263` 6-Channel NIR Spectral Sensor (အစိုဓာတ်/ဆန်ဟောင်း-ဆန်သစ်) နှင့် မတ်ပဲ၊ ပဲတီစိမ်း၊ နှမ်း ကုန်စည်ဒိုင်များသို့ တိုးချဲ့နိုင်ပါသည်။
 
 ## 13. Implementation Plan
-* **Phase 1 (Dec 14 – Dec 22, 2026):** ဆန်နမူနာများ စုဆောင်းရိုက်ကူးခြင်း၊ `SAM 2` + Human Verification ဖြင့် ပထမအသုတ် Dataset (၁၀,၀၀၀+ grains) တည်ဆောက်ခြင်း၊ Baseline Model Train ခြင်း၊ **Partial Demo Video** ရိုက်ကူး၍ Proposal တင်သွင်းခြင်း (Dec 23)။
-* **Phase 2 (Dec 24 – Jan 5, 2027):** Dataset ကို အစေ့ (၃၀,၀၀၀+) အထိ တိုးချဲ့ခြင်း (ပဲမျိုးစုံ ထည့်သွင်းခြင်း)၊ `SupCon Loss` နှင့် `Grad-CAM` အဆင့်မြှင့်တင်ခြင်း။
-* **Phase 3 (Jan 6 – Jan 15, 2027):** Portable LED Box တည်ဆောက်ခြင်း၊ `ONNX / TensorRT FP16` Quantization၊ Offline Burmese LLM Certificate နှင့် Web UI အချောသတ်ခြင်း။
-* **Phase 4 (Jan 16 – Jan 20, 2027):** Blind Sample Accuracy Validation၊ 100% Offline Stress-Testing နှင့် နေပြည်တော် (NSPU) Final Showcase (Jan 21) အတွက် ပြင်ဆင်ခြင်း။
+* **Phase 1 (Completed — Dec 14–22, 2026):** `129`-tray multi-iPhone dataset (`16,145` grains), `YOLOv11s-Seg` + `ConvNeXt-S` + `Swin-S` `v4.0` (`95.84%`), MRF compliance engine, `Small Whole` separation, offline Web Workbench, PDF/CSV export, GitHub Release `v2.0.0`.
+* **Phase 2 (Dec 23 – Jan 5, 2027):** `Manaw Thukha` iPhone 14 replacement, dedicated defect classes (`small_whole`, `yellow_damaged`, `red_streaked`, `foreign_paddy`), Android phone samples & cross-mill blind lot testing.
+* **Phase 3 (Jan 6 – Jan 15, 2027):** True matte-black velvet/felt diffused-LED portable inspection box (incl. backlight mode for `Jasmine vs Wungyi`) & `0.01g` digital-scale mass calibration.
+* **Phase 4 (Jan 16 – Jan 20, 2027):** Offline stress-testing, final blind trials & NSPU Naypyitaw Final Showcase (Jan 21, 2027) preparation.
 
 ## 14. Required Hardware / Software / Resources
-* **Compute Hardware:** Local Dual-GPU Workstation (`NVIDIA GeForce RTX 4070` 12GB VRAM + `NVIDIA GeForce RTX 4060 Ti` 16GB VRAM — 28GB Total CUDA VRAM) & Presentation Laptop.
-* **Optical Setup:** High-Resolution Smartphone/USB Camera + Custom Matte-Black Diffused-LED Inspection Box.
-* **Software Stack:** `Python`, `PyTorch`, `TensorRT / ONNX Runtime`, `Ultralytics YOLOv11-Seg`, `timm` (`ConvNeXt`/`DINOv2`), `SAM 2`, `OpenCV`, `Ollama` (`Qwen2.5-7B`), `FastAPI`, Modern Web Frontend, `ReportLab`.
+* **Compute:** Dual-GPU Workstation (`NVIDIA RTX 4070 12GB` + `RTX 4060 Ti 16GB`) / Standard Presentation Laptop.
+* **Optical Setup:** Smartphone Camera (`.HEIC` / `.JPG`) + Matte-Black Diffused-LED Box & Millimeter Ruler.
+* **Software:** `Python 3.11`, `PyTorch`, `timm`, `Ultralytics YOLOv11s-Seg`, `OpenCV`, `pillow-heif`, `Scikit-Learn`, `SciPy`, `FastAPI`, `ReportLab`, `QRCode`.
 
-## 15. Team Members' Details
-*(အဖွဲ့ဝင် အများဆုံး ၃ ဦး — အချက်အလက်များ ဖြည့်စွက်ရန်)*
-1. **Team Leader (AI & Computer Vision Lead):** `[အမည်၊ တက္ကသိုလ်၊ သင်တန်းနှစ်၊ ဖုန်း၊ Email]`
-2. **Member 2 (Data & Multimodal Backend Engineer):** `[အမည်၊ တက္ကသိုလ်၊ သင်တန်းနှစ်၊ ဖုန်း၊ Email]`
-3. **Member 3 (Full-Stack UI, Hardware Box & Evaluation Lead):** `[အမည်၊ တက္ကသိုလ်၊ သင်တန်းနှစ်၊ ဖုန်း၊ Email]`
+## 15. Team Members' Details *(ဖြည့်စွက်ရန်)*
+1. **Team Leader:** `[အမည်၊ တက္ကသိုလ်၊ သင်တန်းနှစ်၊ ဖုန်း၊ Email]`
+2. **Member 2:** `[အမည်၊ တက္ကသိုလ်၊ သင်တန်းနှစ်၊ ဖုန်း၊ Email]`
+3. **Member 3:** `[အမည်၊ တက္ကသိုလ်၊ သင်တန်းနှစ်၊ ဖုန်း၊ Email]`
 
 ## 16. Project In-charge Details *(ရှိပါက ဖြည့်စွက်ရန်)*
 * **ကြီးကြပ်သူ ဆရာ/ဆရာမ:** `[အမည်၊ ရာထူး၊ ဌာန၊ တက္ကသိုလ်၊ ဖုန်း၊ Email]`
